@@ -24,6 +24,11 @@ services:
       - CONCURRENT=3
       - QUEUED=5
       - HEALTH=true
+    networks:
+      default:
+        aliases:
+          - imobot_browser
+          - browser
 
   # A Base de Dados: Para não enviar anúncios repetidos
   db:
@@ -35,6 +40,11 @@ services:
       POSTGRES_DB: imoveis
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      default:
+        aliases:
+          - imobot_db
+          - db
 
   # Dashboard: Monitoring UI
   dashboard:
