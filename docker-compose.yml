@@ -11,6 +11,8 @@ services:
       - CHAT_ID=${CHAT_ID}
       - BROWSER_WS_ENDPOINT=${BROWSER_WS_ENDPOINT:-ws://browser:3000}
       - SCRAPE_INTERVAL=${SCRAPE_INTERVAL}
+      - MIN_PRICE=${MIN_PRICE:-100000}
+      - MAX_PRICE=${MAX_PRICE:-310000}
     depends_on:
       - db
       - browser

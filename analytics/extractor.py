@@ -176,19 +176,31 @@ def extract_features(text):
 def enrich_property(prop_dict):
     """
     Takes a raw property dictionary and enriches it with structured analytics fields.
+    Preserves structured values already provided by site adapters when available.
     """
     title = prop_dict.get('title', '')
     url = prop_dict.get('url', '')
+    location = prop_dict.get('location', '')
+    description = prop_dict.get('description', '')
     price_str = prop_dict.get('price', '')
-    combined_text = f"{title} {url}"
+    combined_text = f"{title} {location} {url} {description}"
 
     num_price = extract_numeric_price(price_str)
-    typology = extract_typology(combined_text) or "T2"
-    prop_type = extract_property_type(combined_text)
-    parish = extract_parish(combined_text)
-    area = extract_area_m2(combined_text)
-    condition = extract_condition(combined_text)
-    has_garage, has_elevator = extract_features(combined_text)
+    typology = prop_dict.get('typology') or extract_typology(combined_text) or "T2"
+    prop_type = prop_dict.get('property_type') or extract_property_type(combined_text)
+
+    raw_parish = prop_dict.get('parish')
+    if raw_parish:
+        normalized_parish = extract_parish(raw_parish)
+        parish = normalized_parish if normalized_parish != "Barcelos (Geral)" else raw_parish
+    else:
+        parish = extract_parish(combined_text)
+
+    area = prop_dict.get('area_m2') or extract_area_m2(combined_text)
+    condition = prop_dict.get('condition') or extract_condition(combined_text)
+    extracted_garage, extracted_elevator = extract_features(combined_text)
+    has_garage = bool(prop_dict.get('has_garage')) or extracted_garage
+    has_elevator = bool(prop_dict.get('has_elevator')) or extracted_elevator
 
     price_per_m2 = None
     if num_price and area and area > 10:

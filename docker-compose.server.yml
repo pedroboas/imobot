@@ -12,6 +12,8 @@ services:
       - BROWSER_WS_ENDPOINT=${BROWSER_WS_ENDPOINT}
       - SCRAPE_INTERVAL=${SCRAPE_INTERVAL}
       - CONCURRENCY_LIMIT=${CONCURRENCY_LIMIT:-2}
+      - MIN_PRICE=${MIN_PRICE:-100000}
+      - MAX_PRICE=${MAX_PRICE:-310000}
     depends_on:
       - imobot_db
       - imobot_browser

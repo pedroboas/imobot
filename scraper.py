@@ -21,6 +21,7 @@ import logging
 import random
 import re
 import uuid
+import json
 from playwright.async_api import async_playwright
 from dotenv import load_dotenv
 
@@ -38,7 +39,7 @@ from adapters.idealista import parse_idealista
 from adapters.olx import parse_olx
 from adapters.custojusto import parse_custojusto
 from adapters.casasapo import parse_casasapo
-from adapters.remax import parse_remax
+from adapters.remax import parse_remax, fetch_remax_api
 from adapters.zome import parse_zome
 from adapters.era import parse_era
 from adapters.franciscofaria import parse_franciscofaria
@@ -61,6 +62,7 @@ BROWSER_WS_ENDPOINT = os.getenv("BROWSER_WS_ENDPOINT")
 SCRAPE_INTERVAL = int(os.getenv("SCRAPE_INTERVAL", "3600"))
 CONCURRENCY_LIMIT = int(os.getenv("CONCURRENCY_LIMIT", "2"))
 MIN_PRICE = int(os.getenv("MIN_PRICE", "100000"))
+MAX_PRICE = int(os.getenv("MAX_PRICE", "310000"))
 LINKS_FILE = "links"
 
 # File paths
@@ -106,7 +108,7 @@ SITE_WAIT_SELECTORS = {
     "factorvalor.pt": ".propertyItem, .propertyItemWrap",
     "h-urb.com": ".propertyItem, .propertyItemWrap",
     "zome.pt": "a[href*='/imovel/'], .ListingPreviewItem, [class*='ListingPreview']",
-    "remax.pt": "a[data-id='listing-card-link'], a[href*='/pt/imoveis/']",
+    "remax.pt": "a[data-id='listing-card-link'], div[data-id='listing-card-container'] a",
     "era.pt": "a[href*='/imovel/'], a.card__gallery",
     "barcelcasa.pt": ".propertyItem, .propertyItemWrap",
     "haconchego.pt": ".propertyItem, .propertyItemWrap",
@@ -318,10 +320,140 @@ async def _dismiss_cookie_consent(page):
             continue
     return False
 
+async def _process_found_properties(found_properties, search_url, parser_name, html_size, site_start, run_id, cookie_was_dismissed=False, raw_html=None):
+    site_domain = search_url.split('/')[2].replace('www.', '')
+
+    valid_properties = []
+    for prop in found_properties:
+        price_val = clean_price_value(prop['price'])
+        if MIN_PRICE <= price_val <= MAX_PRICE:
+            valid_properties.append(prop)
+
+    if not found_properties:
+        logger.warning(f"[AVISO] {search_url} | {parser_name} | 0 encontros")
+        if raw_html:
+            domain = search_url.split('/')[2]
+            filename = f"debug_{domain}.html"
+            with open(filename, "w", encoding="utf-8") as f:
+                f.write(raw_html)
+            logger.info(f"HTML of {domain} dumped to {filename}")
+    else:
+        logger.info(f"[SUCESSO] {search_url} | {parser_name} | Total: {len(found_properties)} | Válidos: {len(valid_properties)}")
+
+    new_count_site = 0
+    benchmarks = await asyncio.to_thread(get_market_benchmarks)
+
+    for raw_prop in valid_properties:
+        try:
+            prop = enrich_property(raw_prop)
+            eval_data = evaluate_property_opportunity(prop, benchmarks)
+            prop_id = prop['id']
+
+            is_new = await asyncio.to_thread(is_property_new, prop_id)
+            if is_new:
+                logger.info(f"NOVA PROPRIEDADE: {prop['title']} - {prop['price']} (Score: {eval_data['score']}/100)")
+                img_url = prop.get('image_url')
+                await asyncio.to_thread(
+                    save_property,
+                    prop_id=prop_id,
+                    site=prop['site'],
+                    title=prop['title'],
+                    url=prop['url'],
+                    price=prop['price'],
+                    image_url=img_url,
+                    numeric_price=prop.get('numeric_price'),
+                    typology=prop.get('typology'),
+                    property_type=prop.get('property_type'),
+                    parish=prop.get('parish'),
+                    area_m2=prop.get('area_m2'),
+                    price_per_m2=prop.get('price_per_m2'),
+                    condition=prop.get('condition'),
+                    has_garage=prop.get('has_garage', False),
+                    has_elevator=prop.get('has_elevator', False),
+                    opportunity_score=eval_data.get('score', 50)
+                )
+
+                site_name = prop['site'].capitalize()
+                header = "🔥 <b>Oportunidade de Mercado!</b>" if eval_data.get('is_bargain') else "🏠 <b>Nova Casa Encontrada!</b>"
+
+                details = []
+                if prop.get('parish'):
+                    details.append(f"<b>Zona:</b> {html.escape(prop['parish'])} ({html.escape(prop.get('typology', 'T2'))})")
+                if prop.get('area_m2'):
+                    details.append(f"<b>Área:</b> {prop['area_m2']} m²")
+                if eval_data.get('is_bargain'):
+                    details.append(f"<b>Score:</b> {eval_data['score']}/100 ({eval_data['diff_pct']}% vs. mercado)")
+
+                details_str = ("\n" + "\n".join(details)) if details else ""
+
+                msg = (
+                    f"{header}\n\n"
+                    f"<b>Título:</b> {html.escape(prop['title'])}\n"
+                    f"<b>Preço:</b> {html.escape(prop['price'])}{details_str}\n"
+                    f"<b>Site:</b> {html.escape(site_name)}\n\n"
+                    f"<a href='{html.escape(prop['url'])}'>Ver no site</a>"
+                )
+                await send_telegram_message(msg, img_url)
+                new_count_site += 1
+            else:
+                existing = await asyncio.to_thread(get_property, prop_id)
+                if existing and prop.get('numeric_price'):
+                    old_num = existing.get('numeric_price')
+                    new_num = prop.get('numeric_price')
+
+                    price_drop = await asyncio.to_thread(
+                        update_property_price_and_seen,
+                        prop_id,
+                        prop['price'],
+                        new_num,
+                        existing.get('price'),
+                        old_num
+                    )
+
+                    if price_drop and abs(price_drop['change_amount']) >= 1000:
+                        logger.info(f"DESCIDA DE PREÇO: {prop['title']} ({price_drop['old_price']} -> {price_drop['new_price']})")
+                        site_name = prop['site'].capitalize()
+                        drop_msg = (
+                            f"📉 <b>Descida de Preço Detetada!</b>\n\n"
+                            f"<b>Título:</b> {html.escape(prop['title'])}\n"
+                            f"<b>Preço Anterior:</b> {html.escape(price_drop['old_price'])}\n"
+                            f"<b>Novo Preço:</b> {html.escape(price_drop['new_price'])} ({price_drop['change_amount']:+,} € / {price_drop['change_pct']}%)\n"
+                            f"<b>Zona:</b> {html.escape(prop.get('parish', 'Barcelos'))}\n"
+                            f"<b>Site:</b> {html.escape(site_name)}\n\n"
+                            f"<a href='{html.escape(prop['url'])}'>Ver no site</a>"
+                        )
+                        await send_telegram_message(drop_msg, prop.get('image_url'))
+                else:
+                    await asyncio.to_thread(update_property_seen, prop_id)
+        except Exception as e_db:
+            logger.error(f"Erro DB/Telegram: {e_db}")
+
+    duration = int(time.time() - site_start)
+    log_status = 'success' if found_properties else 'empty'
+    await asyncio.to_thread(
+        save_scrape_log, run_id, search_url, site_domain,
+        log_status, len(found_properties), len(valid_properties),
+        new_count_site, None, html_size, parser_name, duration,
+        cookie_was_dismissed
+    )
+
+    return {"url": search_url, "status": "✅", "found": len(found_properties), "new": new_count_site}
+
+
 async def scrape_site(browser_manager, search_url, counter_text, run_id=""):
     max_retries = 3
     site_start = time.time()
     cookie_was_dismissed = False
+
+    # Fast direct API path for RE/MAX (avoids fragile SPA/map interception and paginates all results)
+    if "remax.pt" in search_url.lower():
+        logger.info(f"{counter_text} Verificando via API direta RE/MAX: {search_url}")
+        remax_props = await asyncio.to_thread(fetch_remax_api, search_url)
+        if remax_props:
+            return await _process_found_properties(
+                remax_props, search_url, "fetch_remax_api", 0, site_start, run_id
+            )
+        logger.warning(f"API direta RE/MAX sem resultados, a usar fallback Playwright: {search_url}")
     
     for attempt in range(max_retries):
         context = None
@@ -346,16 +478,17 @@ async def scrape_site(browser_manager, search_url, counter_text, run_id=""):
             # Network interception for sites with hidden/dynamic APIs (like Remax, Century 21)
             api_data = {}
             async def log_response(response):
-                try:
-                    url_lower = response.url.lower()
-                    if "paginatedmultimatchsearch" in url_lower or ("remax.pt" in url_lower and "search" in url_lower) or "century21.pt/api/properties" in url_lower:
-                        if response.status == 200:
-                            data = await response.json()
-                            if isinstance(data, dict) and ("results" in data or "properties" in data):
-                                api_data['json'] = data
-                                logger.info(f"Interceção de API bem-sucedida para {response.url[:60]}...")
-                except Exception:
-                    pass
+                resp_url = response.url
+                if "PaginatedMultiMatchSearch" in resp_url or "century21.pt/api/properties" in resp_url:
+                    try:
+                        text = await response.text()
+                        parsed = json.loads(text)
+                        items = parsed.get("results") or parsed.get("properties") or []
+                        if items:
+                            api_data['json'] = text
+                            logger.info(f"Interceção de API bem-sucedida ({len(items)} itens) para {resp_url[:60]}...")
+                    except:
+                        pass
             page.on("response", log_response)
             
             attempt_str = f" (Tentativa {attempt+1}/{max_retries})" if attempt > 0 else ""
@@ -407,58 +540,11 @@ async def scrape_site(browser_manager, search_url, counter_text, run_id=""):
                         break
                     await asyncio.sleep(0.5)
 
-            # Direct in-page fetch fallback for RE/MAX if response interception didn't capture it
-            if "remax.pt" in search_url and 'json' not in api_data:
-                try:
-                    logger.info("Tentando fetch direto da API RE/MAX via browser context...")
-                    fallback_data = await page.evaluate("""
-                        async () => {
-                            try {
-                                const body = {
-                                    "filters": [
-                                        {"field":"businessTypeID","operationType":"int","operator":"=","value":"1","label":"buy"},
-                                        {"field":"Region2ID","operationType":"string","operator":"=","value":"405"},
-                                        {"field":"coordinates","operator":"Range","operationType":"coordinates","value":"41.6784133;-8.7710292;41.3900137;-8.4694068"},
-                                        {"field":"listingTypeID","operationType":"multiple","operator":"=","value":"1,11"},
-                                        {"field":"listingPrice","operationType":"int","operator":"Range","value":";280000"},
-                                        {"field":"numberOfBedrooms","operationType":"int","operator":"Range","value":"2;"},
-                                        {"field":"listingClassID","operationType":"int","operator":"=","value":"1"},
-                                        {"field":"isSpecialExclusive","operator":"=","operationType":"string","value":"false"}
-                                    ],
-                                    "pageNumber": 1,
-                                    "pageSize": 20,
-                                    "sort": ["-PublishDate"],
-                                    "searchValue": "Barcelos",
-                                    "precision": 13
-                                };
-                                const res = await fetch('/api/Listing/PaginatedMultiMatchSearchWithGeoHash', {
-                                    method: 'POST',
-                                    headers: {
-                                        'content-type': 'application/json',
-                                        'tenantid': '7',
-                                        'languageid': '9',
-                                        'x-app-platform': 'web'
-                                    },
-                                    body: JSON.stringify(body)
-                                });
-                                return await res.json();
-                            } catch(e) {
-                                return null;
-                            }
-                        }
-                    """)
-                    if fallback_data and isinstance(fallback_data, dict) and "results" in fallback_data:
-                        api_data['json'] = fallback_data
-                        logger.info(f"Fetch direto da API RE/MAX bem-sucedido ({len(fallback_data['results'])} resultados)")
-                except Exception as e:
-                    logger.warning(f"Fetch direto RE/MAX falhou: {e}")
-
             # Inject intercepted API data into DOM if available
             if 'json' in api_data:
                 logger.info("Injecting intercepted API data into DOM...")
                 try:
-                    import json as _json
-                    json_str = _json.dumps(api_data['json']) if isinstance(api_data['json'], dict) else api_data['json']
+                    json_str = api_data['json']
                     await page.evaluate("""(jsonStr) => {
                         const script = document.createElement('script');
                         script.id = '__REMAX_API_DATA__';
@@ -519,128 +605,10 @@ async def scrape_site(browser_manager, search_url, counter_text, run_id=""):
                     )
                     return {"url": search_url, "status": "❌", "found": 0, "new": 0, "error": block_reason}
 
-            valid_properties = []
-            for prop in found_properties:
-                price_val = clean_price_value(prop['price'])
-                if price_val >= MIN_PRICE:
-                    valid_properties.append(prop)
-
-            if not found_properties:
-                logger.warning(f"[AVISO] {search_url} | {parser_name} | 0 encontros")
-                # Debug: Dump HTML for investigation
-                domain = search_url.split('/')[2]
-                filename = f"debug_{domain}.html"
-                with open(filename, "w", encoding="utf-8") as f:
-                    f.write(content)
-                logger.info(f"HTML of {domain} dumped to {filename}")
-            else:
-                logger.info(f"[SUCESSO] {search_url} | {parser_name} | Total: {len(found_properties)} | Válidos: {len(valid_properties)}")
-
-            new_count_site = 0
-            # Fetch real-time market baseline benchmarks from DB
-            benchmarks = await asyncio.to_thread(get_market_benchmarks)
-
-            for raw_prop in valid_properties:
-                try:
-                    # Enrich property attributes (typology, parish, area, price, features)
-                    prop = enrich_property(raw_prop)
-                    eval_data = evaluate_property_opportunity(prop, benchmarks)
-                    prop_id = prop['id']
-                    
-                    is_new = await asyncio.to_thread(is_property_new, prop_id)
-                    if is_new:
-                        logger.info(f"NOVA PROPRIEDADE: {prop['title']} - {prop['price']} (Score: {eval_data['score']}/100)")
-                        img_url = prop.get('image_url')
-                        await asyncio.to_thread(
-                            save_property,
-                            prop_id=prop_id,
-                            site=prop['site'],
-                            title=prop['title'],
-                            url=prop['url'],
-                            price=prop['price'],
-                            image_url=img_url,
-                            numeric_price=prop.get('numeric_price'),
-                            typology=prop.get('typology'),
-                            property_type=prop.get('property_type'),
-                            parish=prop.get('parish'),
-                            area_m2=prop.get('area_m2'),
-                            price_per_m2=prop.get('price_per_m2'),
-                            condition=prop.get('condition'),
-                            has_garage=prop.get('has_garage', False),
-                            has_elevator=prop.get('has_elevator', False),
-                            opportunity_score=eval_data.get('score', 50)
-                        )
-                        
-                        site_name = prop['site'].capitalize()
-                        
-                        # Build Telegram Notification
-                        header = "🔥 <b>Oportunidade de Mercado!</b>" if eval_data.get('is_bargain') else "🏠 <b>Nova Casa Encontrada!</b>"
-                        
-                        details = []
-                        if prop.get('parish'):
-                            details.append(f"<b>Zona:</b> {html.escape(prop['parish'])} ({html.escape(prop.get('typology', 'T2'))})")
-                        if prop.get('area_m2'):
-                            details.append(f"<b>Área:</b> {prop['area_m2']} m²")
-                        if eval_data.get('is_bargain'):
-                            details.append(f"<b>Score:</b> {eval_data['score']}/100 ({eval_data['diff_pct']}% vs. mercado)")
-
-                        details_str = ("\n" + "\n".join(details)) if details else ""
-
-                        msg = (
-                            f"{header}\n\n"
-                            f"<b>Título:</b> {html.escape(prop['title'])}\n"
-                            f"<b>Preço:</b> {html.escape(prop['price'])}{details_str}\n"
-                            f"<b>Site:</b> {html.escape(site_name)}\n\n"
-                            f"<a href='{html.escape(prop['url'])}'>Ver no site</a>"
-                        )
-                        await send_telegram_message(msg, img_url)
-                        new_count_site += 1
-                    else:
-                        # Existing property: check for price changes / price drop
-                        existing = await asyncio.to_thread(get_property, prop_id)
-                        if existing and prop.get('numeric_price'):
-                            old_num = existing.get('numeric_price')
-                            new_num = prop.get('numeric_price')
-                            
-                            price_drop = await asyncio.to_thread(
-                                update_property_price_and_seen,
-                                prop_id,
-                                prop['price'],
-                                new_num,
-                                existing.get('price'),
-                                old_num
-                            )
-                            
-                            # If a real price drop of at least 1,000 € occurred, alert immediately!
-                            if price_drop and abs(price_drop['change_amount']) >= 1000:
-                                logger.info(f"DESCIDA DE PREÇO: {prop['title']} ({price_drop['old_price']} -> {price_drop['new_price']})")
-                                site_name = prop['site'].capitalize()
-                                drop_msg = (
-                                    f"📉 <b>Descida de Preço Detetada!</b>\n\n"
-                                    f"<b>Título:</b> {html.escape(prop['title'])}\n"
-                                    f"<b>Preço Anterior:</b> {html.escape(price_drop['old_price'])}\n"
-                                    f"<b>Novo Preço:</b> {html.escape(price_drop['new_price'])} ({price_drop['change_amount']:+,} € / {price_drop['change_pct']}%)\n"
-                                    f"<b>Zona:</b> {html.escape(prop.get('parish', 'Barcelos'))}\n"
-                                    f"<b>Site:</b> {html.escape(site_name)}\n\n"
-                                    f"<a href='{html.escape(prop['url'])}'>Ver no site</a>"
-                                )
-                                await send_telegram_message(drop_msg, prop.get('image_url'))
-                        else:
-                            await asyncio.to_thread(update_property_seen, prop_id)
-                except Exception as e_db:
-                    logger.error(f"Erro DB/Telegram: {e_db}")
-            
-            # Save scrape log to DB
-            duration = int(time.time() - site_start)
-            log_status = 'success' if found_properties else 'empty'
-            await asyncio.to_thread(
-                save_scrape_log, run_id, search_url, site_domain,
-                log_status, len(found_properties), len(valid_properties),
-                new_count_site, None, html_size, parser_name, duration,
-                cookie_was_dismissed
+            return await _process_found_properties(
+                found_properties, search_url, parser_name, html_size, site_start, run_id,
+                cookie_was_dismissed=cookie_was_dismissed, raw_html=content
             )
-            
-            return {"url": search_url, "status": "✅", "found": len(found_properties), "new": new_count_site}
 
         except Exception as e:
             error_msg = str(e)
