@@ -1,27 +1,35 @@
 <!doctype html>
-<html lang="pt">
+<html lang="pt" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Anúncios — imobot</title>
-  <link rel="stylesheet" href="/static/style.css?v=3.0">
+  <title>ImoBot Analytics — Mercado Imobiliário de Barcelos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/style.css?v=4.0">
 </head>
 <body>
   <a class="visualmente-escondido" href="#conteudo-principal">Saltar para o conteúdo</a>
 
   <header class="cabecalho">
     <div class="contentor">
-      <a class="cabecalho__marca" onclick="switchTab('catalog')">imobot</a>
+      <div class="cabecalho__marca-wrap" onclick="switchTab('analytics')">
+        <div class="cabecalho__logo">im</div>
+        <span class="cabecalho__marca">imobot</span>
+        <span class="live-pill"><span class="live-dot"></span>Barcelos · Live</span>
+      </div>
 
       <nav class="navegacao" aria-label="Navegação principal">
-        <button class="navegacao__item navegacao__item--activo" id="nav-catalog" onclick="switchTab('catalog')">Anúncios</button>
-        <button class="navegacao__item" id="nav-analytics" onclick="switchTab('analytics')">Indicadores</button>
+        <button class="navegacao__item navegacao__item--activo" id="nav-analytics" onclick="switchTab('analytics')">Métricas</button>
+        <button class="navegacao__item" id="nav-catalog" onclick="switchTab('catalog')">Anúncios</button>
         <button class="navegacao__item" id="nav-deals" onclick="switchTab('deals')">Oportunidades &amp; Descidas</button>
         <button class="navegacao__item" id="nav-admin" onclick="switchTab('admin')">Sistema</button>
       </nav>
 
       <div class="cabecalho__accoes">
-        <button type="button" class="botao botao--pequeno" id="theme-toggle-btn" onclick="toggleTheme()" title="Alternar tema claro/escuro">Tema</button>
+        <button type="button" class="botao botao--pequeno" id="theme-toggle-btn" onclick="toggleTheme()" title="Alternar tema claro/escuro">☀️ Claro</button>
         <div id="auth-container">
           <button type="button" class="entrar" onclick="openLoginModal()">Entrar</button>
         </div>
@@ -31,10 +39,293 @@
 
   <main class="contentor" id="conteudo-principal">
 
-    <!-- VISTA 1: ANÚNCIOS -->
-    <div id="tab-catalog" class="vista activa">
+    <!-- ================================================================
+         VISTA 1: MÉTRICAS & INTELIGÊNCIA DE MERCADO (DEFAULT)
+         ================================================================ -->
+    <div id="tab-analytics" class="vista activa">
       <div class="pilha">
-        <h1>Anúncios</h1>
+
+        <!-- Hero & Scope Controls -->
+        <div class="hero-bar">
+          <div>
+            <h1>Inteligência Imobiliária · Barcelos</h1>
+            <p class="hero-bar__sub" id="hero-subtitle">A carregar métricas em tempo real da base de dados...</p>
+          </div>
+          <div class="hero-controls">
+            <div class="segmentado" role="group" aria-label="Janela temporal">
+              <button type="button" class="segmentado__btn activo" id="scope-live" onclick="setScope('live')">Ativos 7d</button>
+              <button type="button" class="segmentado__btn" id="scope-30d" onclick="setScope('30d')">30 dias</button>
+              <button type="button" class="segmentado__btn" id="scope-all" onclick="setScope('all')">Histórico 12m</button>
+            </div>
+            <div class="segmentado" role="group" aria-label="Limite de preço">
+              <button type="button" class="segmentado__btn segmentado__btn--accent activo" id="cap-310k" onclick="setPriceCap('310k')">Até 310k €</button>
+              <button type="button" class="segmentado__btn segmentado__btn--accent" id="cap-all" onclick="setPriceCap('all')">Mercado Total</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6 KPI Hero Cards -->
+        <section class="grelha grelha--kpi">
+          <div class="kpi-card">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label">Preço Mediano</span>
+              <span class="etiqueta etiqueta--acento" id="kpi-growth-badge">—</span>
+            </div>
+            <div class="kpi-card__value" id="kpi-median-price">—</div>
+            <div class="kpi-card__meta" id="kpi-iqr-subtext">P25 – P75 a carregar...</div>
+          </div>
+
+          <div class="kpi-card kpi-card--clickable" onclick="switchTab('catalog')">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label">Stock no Recorte</span>
+              <span class="etiqueta etiqueta--sucesso" id="kpi-new-24h">—</span>
+            </div>
+            <div class="kpi-card__value" id="kpi-stock-count">—</div>
+            <div class="kpi-card__meta" id="kpi-stock-subtext">Ativos vs histórico</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label">Preço / m² Mediano</span>
+              <span class="etiqueta etiqueta--ciano" id="kpi-median-area-badge">—</span>
+            </div>
+            <div class="kpi-card__value" id="kpi-avg-m2">—</div>
+            <div class="kpi-card__meta" id="kpi-m2-subtext">Amostra com área</div>
+          </div>
+
+          <div class="kpi-card kpi-card--clickable" onclick="switchTab('deals')">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label">Descidas de Preço</span>
+              <span class="etiqueta etiqueta--sucesso" id="kpi-avg-drop-badge">—</span>
+            </div>
+            <div class="kpi-card__value" id="kpi-drops">—</div>
+            <div class="kpi-card__meta" id="kpi-drops-subtext">Histórico de quedas</div>
+          </div>
+
+          <div class="kpi-card kpi-card--clickable" onclick="switchTab('deals')">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label">Oportunidades</span>
+              <span class="etiqueta etiqueta--sucesso">Score &ge; 78</span>
+            </div>
+            <div class="kpi-card__value" id="kpi-deals">—</div>
+            <div class="kpi-card__meta">Abaixo da mediana da freguesia</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-card__top">
+              <span class="kpi-card__label">Tempo em Carteira</span>
+              <span class="etiqueta etiqueta--aviso" id="kpi-stale-badge">—</span>
+            </div>
+            <div class="kpi-card__value" id="kpi-age-median">—</div>
+            <div class="kpi-card__meta" id="kpi-age-iqr">P25 – P75 dias</div>
+          </div>
+        </section>
+
+        <!-- Hero Chart: 12-Month Evolution -->
+        <article class="cartao">
+          <div class="cartao__cabecalho">
+            <div>
+              <h2 class="cartao__titulo">Evolução do Preço Mediano em Barcelos (12 Meses)</h2>
+              <p class="texto-suave texto-pequeno">Tendência mensal de preços pedidos (linhas) vs volume de novos anúncios (barras)</p>
+            </div>
+            <div class="series-toggles" id="trend-series-toggles">
+              <button type="button" class="chip-toggle activo" data-series="0" onclick="toggleTrendSeries(0)"><span class="dot" style="background:#6366f1"></span>Geral</button>
+              <button type="button" class="chip-toggle activo" data-series="1" onclick="toggleTrendSeries(1)"><span class="dot" style="background:#06b6d4"></span>Apartamentos</button>
+              <button type="button" class="chip-toggle activo" data-series="2" onclick="toggleTrendSeries(2)"><span class="dot" style="background:#f59e0b"></span>Moradias</button>
+              <button type="button" class="chip-toggle" data-series="3" onclick="toggleTrendSeries(3)"><span class="dot" style="background:#10b981"></span>T2</button>
+              <button type="button" class="chip-toggle" data-series="4" onclick="toggleTrendSeries(4)"><span class="dot" style="background:#ec4899"></span>T3</button>
+            </div>
+          </div>
+          <div class="cartao__corpo">
+            <div class="chart-wrap chart-wrap--tall">
+              <canvas id="chart-monthly-trend"></canvas>
+            </div>
+          </div>
+        </article>
+
+        <!-- Row 2: Price Distribution + Price Changes Monthly -->
+        <div class="grelha grelha--2">
+          <article class="cartao">
+            <div class="cartao__cabecalho">
+              <div>
+                <h2 class="cartao__titulo">Distribuição por Escalão de Preço</h2>
+                <p class="texto-suave texto-pequeno">Onde se concentra a oferta no recorte selecionado</p>
+              </div>
+            </div>
+            <div class="cartao__corpo">
+              <div class="chart-wrap">
+                <canvas id="chart-price-brackets"></canvas>
+              </div>
+            </div>
+          </article>
+
+          <article class="cartao">
+            <div class="cartao__cabecalho">
+              <div>
+                <h2 class="cartao__titulo">Descidas vs Subidas de Preço</h2>
+                <p class="texto-suave texto-pequeno">Alterações reais detetadas pelo robô em anúncios existentes</p>
+              </div>
+              <span class="etiqueta etiqueta--neutro" id="ph-ratio-badge">—</span>
+            </div>
+            <div class="cartao__corpo">
+              <div class="chart-wrap">
+                <canvas id="chart-price-changes"></canvas>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Row 3: Parish x Typology Heatmap -->
+        <article class="cartao">
+          <div class="cartao__cabecalho">
+            <div>
+              <h2 class="cartao__titulo">Mapa de Preços · Freguesia &times; Tipologia</h2>
+              <p class="texto-suave texto-pequeno">Preço mediano nas principais freguesias de Barcelos — clica numa célula para abrir os imóveis filtrados</p>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; font-size:0.75rem; color:var(--text-muted);">
+              <span class="etiqueta etiqueta--sucesso">Mais acessível</span>
+              <span class="etiqueta etiqueta--acento">Mediana</span>
+              <span class="etiqueta etiqueta--perigo">Mais caro</span>
+            </div>
+          </div>
+          <div class="cartao__corpo">
+            <div class="tabela-rolavel" id="parish-heatmap-container">
+              <p class="texto-suave">A calcular matriz...</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Row 4: Typology + Type Chart + Negotiation Leverage (Stale Active) -->
+        <div class="grelha grelha--asimetrico">
+          <article class="cartao">
+            <div class="cartao__cabecalho">
+              <div>
+                <h2 class="cartao__titulo">Tipologias &amp; Tipo de Imóvel</h2>
+                <p class="texto-suave texto-pequeno">Mediana, faixa interquartil (P25–P75) e volume</p>
+              </div>
+            </div>
+            <div class="cartao__corpo pilha">
+              <div class="chart-wrap chart-wrap--sm">
+                <canvas id="chart-typology"></canvas>
+              </div>
+              <div class="tabela-rolavel">
+                <table class="tabela tabela--compacta">
+                  <thead>
+                    <tr>
+                      <th>Tipo / Tipologia</th>
+                      <th class="numero">Mediana</th>
+                      <th class="numero">P25 – P75</th>
+                      <th class="numero">€/m²</th>
+                      <th class="numero">Imóveis</th>
+                    </tr>
+                  </thead>
+                  <tbody id="table-type-typo"></tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+
+          <article class="cartao">
+            <div class="cartao__cabecalho">
+              <div>
+                <h2 class="cartao__titulo">Maior Margem Negocial</h2>
+                <p class="texto-suave texto-pequeno">Imóveis ainda ativos (7d) há mais tempo à venda</p>
+              </div>
+              <span class="etiqueta etiqueta--aviso" id="stale-count-pill">30+ dias</span>
+            </div>
+            <div class="cartao__corpo" id="stale-listings-preview">
+              <p class="texto-suave">A carregar...</p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Row 5: Full Parish Leaderboard -->
+        <article class="cartao">
+          <div class="cartao__cabecalho">
+            <div>
+              <h2 class="cartao__titulo">Ranking Completo por Freguesia</h2>
+              <p class="texto-suave texto-pequeno">Clica nos cabeçalhos para ordenar ou numa freguesia para abrir os anúncios</p>
+            </div>
+            <input type="text" class="campo__entrada search-inline" id="parish-search-input" placeholder="Filtrar freguesia..." oninput="renderParishTable()">
+          </div>
+          <div class="cartao__corpo">
+            <div class="tabela-rolavel">
+              <table class="tabela tabela--compacta">
+                <thead>
+                  <tr>
+                    <th class="sortable" onclick="sortParishTable('parish')">Freguesia</th>
+                    <th class="numero sortable" onclick="sortParishTable('median_price')">Mediana</th>
+                    <th></th>
+                    <th class="numero sortable" onclick="sortParishTable('p25_price')">P25 – P75</th>
+                    <th class="numero sortable" onclick="sortParishTable('live_count')">Ativos 7d</th>
+                    <th class="numero sortable" onclick="sortParishTable('drops_count')">Descidas</th>
+                    <th class="numero sortable" onclick="sortParishTable('count')">Total</th>
+                  </tr>
+                </thead>
+                <tbody id="table-by-parish"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+
+        <!-- Row 6: Portals Intelligence & 7-Day Health -->
+        <div class="grelha grelha--asimetrico">
+          <article class="cartao">
+            <div class="cartao__cabecalho">
+              <div>
+                <h2 class="cartao__titulo">Inteligência de Portais &amp; Saúde (7 dias)</h2>
+                <p class="texto-suave texto-pequeno">Cobertura normalizada, mediana pedida e taxa de sucesso real do scraper</p>
+              </div>
+            </div>
+            <div class="cartao__corpo">
+              <div class="tabela-rolavel">
+                <table class="tabela tabela--compacta">
+                  <thead>
+                    <tr>
+                      <th>Portal</th>
+                      <th>Saúde 7d</th>
+                      <th class="numero">Ativos 7d</th>
+                      <th class="numero">Total</th>
+                      <th class="numero">Mediana</th>
+                      <th class="numero">Tempo</th>
+                    </tr>
+                  </thead>
+                  <tbody id="table-by-site"></tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+
+          <article class="cartao">
+            <div class="cartao__cabecalho">
+              <div>
+                <h2 class="cartao__titulo">Quota de Mercado por Portal</h2>
+                <p class="texto-suave texto-pequeno">Distribuição dos anúncios no recorte atual</p>
+              </div>
+            </div>
+            <div class="cartao__corpo pilha">
+              <div class="chart-wrap">
+                <canvas id="chart-portals"></canvas>
+              </div>
+              <div class="pilha-apertada" id="age-brackets-container"></div>
+            </div>
+          </article>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ================================================================
+         VISTA 2: ANÚNCIOS (CATÁLOGO)
+         ================================================================ -->
+    <div id="tab-catalog" class="vista">
+      <div class="pilha">
+        <div class="hero-bar">
+          <div>
+            <h1>Catálogo de Anúncios</h1>
+            <p class="hero-bar__sub">Pesquisa unificada em todos os portais monitorizados de Barcelos</p>
+          </div>
+        </div>
 
         <div class="cartao">
           <div class="cartao__corpo">
@@ -55,42 +346,42 @@
                 <label class="campo__rotulo" for="filter-type">Tipo</label>
                 <select class="campo__entrada" id="filter-type" onchange="loadProperties(true)">
                   <option value="Todos">Todos os tipos</option>
-                  <option value="apartamento">apartamento</option>
-                  <option value="moradia">moradia</option>
-                  <option value="terreno">terreno</option>
+                  <option value="apartamento">Apartamento</option>
+                  <option value="moradia">Moradia</option>
+                  <option value="terreno">Terreno</option>
                 </select>
               </div>
 
               <div class="campo">
                 <label class="campo__rotulo" for="filter-typology">Tipologia</label>
                 <select class="campo__entrada" id="filter-typology" onchange="loadProperties(true)">
-                  <option value="Todos">Todas as tipologias</option>
+                  <option value="Todos">Todas</option>
                 </select>
               </div>
 
               <div class="campo">
                 <label class="campo__rotulo" for="filter-parish">Freguesia</label>
                 <select class="campo__entrada" id="filter-parish" onchange="loadProperties(true)">
-                  <option value="Todas">Todas as freguesias</option>
+                  <option value="Todas">Todas</option>
                 </select>
               </div>
 
               <div class="campo">
                 <label class="campo__rotulo" for="filter-min-price">Preço mín.</label>
-                <input class="campo__entrada" type="number" id="filter-min-price" min="0" inputmode="numeric" oninput="debounceSearch()">
+                <input class="campo__entrada" type="number" id="filter-min-price" min="0" inputmode="numeric" placeholder="100000" oninput="debounceSearch()">
               </div>
 
               <div class="campo">
                 <label class="campo__rotulo" for="filter-max-price">Preço máx.</label>
-                <input class="campo__entrada" type="number" id="filter-max-price" min="0" inputmode="numeric" oninput="debounceSearch()">
+                <input class="campo__entrada" type="number" id="filter-max-price" min="0" inputmode="numeric" placeholder="310000" oninput="debounceSearch()">
               </div>
 
               <div class="campo">
                 <label class="campo__rotulo" for="filter-status">Estado</label>
                 <select class="campo__entrada" id="filter-status" onchange="loadProperties(true)">
-                  <option value="active" selected>Activos</option>
-                  <option value="removed">Removidos</option>
-                  <option value="all">Todos</option>
+                  <option value="live" selected>Ativos (últimos 7d)</option>
+                  <option value="removed">Saídos (&gt;7d)</option>
+                  <option value="all">Todo o histórico</option>
                 </select>
               </div>
 
@@ -98,9 +389,9 @@
                 <label class="campo__rotulo" for="filter-sort">Ordenar por</label>
                 <select class="campo__entrada" id="filter-sort" onchange="loadProperties(true)">
                   <option value="newest" selected>Mais recentes</option>
-                  <option value="score_desc">Abaixo do mercado</option>
-                  <option value="price_asc">Preço, do mais baixo</option>
-                  <option value="price_desc">Preço, do mais alto</option>
+                  <option value="score_desc">Melhor oportunidade</option>
+                  <option value="price_asc">Menor preço</option>
+                  <option value="price_desc">Maior preço</option>
                   <option value="oldest">Mais antigos</option>
                 </select>
               </div>
@@ -128,228 +419,35 @@
       </div>
     </div>
 
-    <!-- VISTA 2: FICHA DO ANÚNCIO (inline, como imo.residvia.com/anuncio/...) -->
+    <!-- ================================================================
+         VISTA 3: FICHA DO ANÚNCIO
+         ================================================================ -->
     <div id="tab-detail" class="vista">
       <div class="pilha">
         <div>
-          <button type="button" class="botao botao--pequeno" onclick="closePropertyDetail()">&larr; Voltar à lista</button>
+          <button type="button" class="botao botao--pequeno" onclick="closePropertyDetail()">&larr; Voltar</button>
         </div>
         <div id="detail-view-body" class="pilha"></div>
       </div>
     </div>
 
-    <!-- VISTA 3: INDICADORES -->
-    <div id="tab-analytics" class="vista">
-      <div class="pilha">
-        <div>
-          <h1>Indicadores</h1>
-          <p class="texto-suave texto-legivel">O mercado de Barcelos tal como os portais o mostram hoje — preços pedidos, não preços de venda. Cada número traz o número de imóveis de que foi tirado.</p>
-        </div>
-
-        <!-- O que entra nas contas -->
-        <article class="cartao">
-          <div class="cartao__cabecalho">
-            <h2 class="cartao__titulo">O que entra nas contas</h2>
-          </div>
-          <div class="cartao__corpo pilha">
-            <div class="grelha grelha--3">
-              <div class="estatistica">
-                <p class="estatistica__valor" id="stat-total-active">—</p>
-                <p class="estatistica__rotulo">Anúncios activos</p>
-              </div>
-              <div class="estatistica">
-                <p class="estatistica__valor" id="stat-sale-with-price">—</p>
-                <p class="estatistica__rotulo">Com preço de venda válido</p>
-                <p class="estatistica__nota">é sobre estes que são calculadas as medianas</p>
-              </div>
-              <div class="estatistica">
-                <p class="estatistica__valor" id="stat-with-area">—</p>
-                <p class="estatistica__rotulo">Com preço e área declarada</p>
-                <p class="estatistica__nota">usados no cálculo do preço por m²</p>
-              </div>
-            </div>
-
-            <div class="tabela-rolavel">
-              <table class="tabela tabela--compacta">
-                <tbody id="sample-breakdown-tbody"></tbody>
-              </table>
-            </div>
-          </div>
-        </article>
-
-        <!-- Venda -->
-        <div class="pilha">
-          <h2>Venda</h2>
-
-          <article class="cartao">
-            <div class="cartao__corpo">
-              <div class="grelha grelha--3">
-                <div class="estatistica">
-                  <p class="estatistica__valor" id="kpi-avg-m2">—</p>
-                  <p class="estatistica__rotulo">Preço mediano por m²</p>
-                  <p class="estatistica__nota" id="kpi-m2-subtext"></p>
-                </div>
-                <div class="estatistica">
-                  <p class="estatistica__valor" id="kpi-median-price">—</p>
-                  <p class="estatistica__rotulo">Preço mediano</p>
-                  <p class="estatistica__nota" id="kpi-iqr-subtext"></p>
-                </div>
-                <div class="estatistica">
-                  <p class="estatistica__valor" id="kpi-median-area">—</p>
-                  <p class="estatistica__rotulo">Área mediana</p>
-                  <p class="estatistica__nota">útil ou bruta, a que o portal deu</p>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <div class="grelha grelha--2">
-            <article class="cartao">
-              <div class="cartao__cabecalho">
-                <h2 class="cartao__titulo">Por tipologia</h2>
-              </div>
-              <div class="cartao__corpo pilha">
-                <p class="texto-suave texto-pequeno">Quanto mais pequena a casa, mais cara sai por metro quadrado — é o padrão normal de qualquer mercado.</p>
-                <div class="tabela-rolavel">
-                  <table class="tabela tabela--compacta">
-                    <thead>
-                      <tr>
-                        <th>Tipologia</th>
-                        <th class="numero">€/m²</th>
-                        <th></th>
-                        <th class="numero">Preço mediano</th>
-                        <th class="numero">Imóveis</th>
-                      </tr>
-                    </thead>
-                    <tbody id="table-by-typology"></tbody>
-                  </table>
-                </div>
-                <p class="texto-suave texto-pequeno">A barra é desenhada nas tipologias com 20 imóveis ou mais.</p>
-              </div>
-            </article>
-
-            <article class="cartao">
-              <div class="cartao__cabecalho">
-                <h2 class="cartao__titulo">Por tipo</h2>
-              </div>
-              <div class="cartao__corpo pilha">
-                <p class="texto-suave texto-pequeno">Um apartamento e uma moradia não se comparam pelo preço total: comparam-se aqui.</p>
-                <div class="tabela-rolavel">
-                  <table class="tabela tabela--compacta">
-                    <thead>
-                      <tr>
-                        <th>Tipo</th>
-                        <th class="numero">€/m²</th>
-                        <th></th>
-                        <th class="numero">Preço mediano</th>
-                        <th class="numero">Imóveis</th>
-                      </tr>
-                    </thead>
-                    <tbody id="table-by-type"></tbody>
-                  </table>
-                </div>
-              </div>
-            </article>
-          </div>
-
-          <article class="cartao">
-            <div class="cartao__cabecalho">
-              <h2 class="cartao__titulo">Por freguesia</h2>
-            </div>
-            <div class="cartao__corpo pilha">
-              <p class="texto-suave texto-pequeno">Clica em qualquer freguesia para abrir os respectivos anúncios no catálogo.</p>
-              <div class="tabela-rolavel">
-                <table class="tabela tabela--compacta">
-                  <thead>
-                    <tr>
-                      <th>Freguesia</th>
-                      <th class="numero">Preço mediano</th>
-                      <th></th>
-                      <th class="numero">Preço médio</th>
-                      <th class="numero">Mín – Máx</th>
-                      <th class="numero">Imóveis</th>
-                    </tr>
-                  </thead>
-                  <tbody id="table-by-parish"></tbody>
-                </table>
-              </div>
-              <p class="texto-suave texto-pequeno">As freguesias com pelo menos 15 imóveis aparecem primeiro com barra proporcional; abaixo disso figuram como amostra fina.</p>
-            </div>
-          </article>
-
-          <div class="grelha grelha--2">
-            <article class="cartao">
-              <div class="cartao__cabecalho">
-                <h2 class="cartao__titulo">Onde está o stock</h2>
-              </div>
-              <div class="cartao__corpo pilha">
-                <p class="texto-suave texto-pequeno">Quantos imóveis há em cada escalão de preço. É uma contagem directa sobre o stock activo.</p>
-                <div class="pilha" id="price-brackets-container"></div>
-              </div>
-            </article>
-
-            <article class="cartao">
-              <div class="cartao__cabecalho">
-                <h2 class="cartao__titulo">Por portal</h2>
-              </div>
-              <div class="cartao__corpo pilha">
-                <p class="texto-suave texto-pequeno">Distribuição dos anúncios activos e preço mediano pedido em cada portal monitorizado.</p>
-                <div class="tabela-rolavel">
-                  <table class="tabela tabela--compacta">
-                    <thead>
-                      <tr>
-                        <th>Portal</th>
-                        <th class="numero">Quota</th>
-                        <th></th>
-                        <th class="numero">Preço mediano</th>
-                        <th class="numero">Anúncios</th>
-                      </tr>
-                    </thead>
-                    <tbody id="table-by-site"></tbody>
-                  </table>
-                </div>
-              </div>
-            </article>
-          </div>
-
-          <article class="cartao">
-            <div class="cartao__cabecalho">
-              <h2 class="cartao__titulo">Há quanto tempo estão monitorizados</h2>
-            </div>
-            <div class="cartao__corpo pilha">
-              <p class="texto-suave texto-pequeno">Contado desde a primeira vez que o anúncio foi recolhido pelo robô, sobre os imóveis que continuam activos.</p>
-              <div class="grelha grelha--3">
-                <div class="estatistica">
-                  <p class="estatistica__valor" id="kpi-age-median">—</p>
-                  <p class="estatistica__rotulo">Tempo mediano em carteira</p>
-                  <p class="estatistica__nota" id="kpi-age-iqr"></p>
-                </div>
-                <div class="estatistica">
-                  <p class="estatistica__valor" id="kpi-drops">—</p>
-                  <p class="estatistica__rotulo">Descidas de preço registadas</p>
-                </div>
-                <div class="estatistica">
-                  <p class="estatistica__valor" id="kpi-deals">—</p>
-                  <p class="estatistica__rotulo">Abaixo da mediana da freguesia</p>
-                </div>
-              </div>
-              <div class="pilha" id="age-brackets-container"></div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </div>
-
-    <!-- VISTA 4: OPORTUNIDADES & DESCIDAS -->
+    <!-- ================================================================
+         VISTA 4: OPORTUNIDADES & DESCIDAS
+         ================================================================ -->
     <div id="tab-deals" class="vista">
       <div class="pilha">
-        <h1>Oportunidades &amp; Descidas de Preço</h1>
+        <div class="hero-bar">
+          <div>
+            <h1>Oportunidades &amp; Descidas de Preço</h1>
+            <p class="hero-bar__sub">Imóveis ativos abaixo do valor estimado de mercado e histórico de reduções de preço</p>
+          </div>
+        </div>
 
         <div class="grelha grelha--2">
           <article class="cartao">
             <div class="cartao__cabecalho cartao__cabecalho--empilhado">
-              <h2 class="cartao__titulo">Imóveis abaixo da mediana</h2>
-              <p class="texto-suave texto-pequeno">Anúncios com preço significativamente inferior à mediana da mesma tipologia e freguesia.</p>
+              <h2 class="cartao__titulo">Melhores Oportunidades Ativas (7d)</h2>
+              <p class="texto-suave texto-pequeno">Score elevado face à mediana da mesma tipologia e freguesia (até 350k €)</p>
             </div>
             <div class="cartao__corpo" id="deals-list">
               <p class="texto-suave">A carregar...</p>
@@ -358,8 +456,8 @@
 
           <article class="cartao">
             <div class="cartao__cabecalho cartao__cabecalho--empilhado">
-              <h2 class="cartao__titulo">Histórico de descidas de preço</h2>
-              <p class="texto-suave texto-pequeno">Anúncios activos que baixaram de preço após a primeira recolha.</p>
+              <h2 class="cartao__titulo">Últimas Descidas de Preço</h2>
+              <p class="texto-suave texto-pequeno">Reduções reais detetadas pelo scraper após a primeira recolha</p>
             </div>
             <div class="cartao__corpo" id="drops-list">
               <p class="texto-suave">A carregar...</p>
@@ -369,15 +467,22 @@
       </div>
     </div>
 
-    <!-- VISTA 5: SISTEMA & LOGS -->
+    <!-- ================================================================
+         VISTA 5: SISTEMA & LOGS (ADMIN)
+         ================================================================ -->
     <div id="tab-admin" class="vista">
       <div class="pilha">
-        <h1>Sistema</h1>
+        <div class="hero-bar">
+          <div>
+            <h1>Sistema &amp; Controlo</h1>
+            <p class="hero-bar__sub">Monitorização em direto do scraper, disparo manual e recalibração de indicadores</p>
+          </div>
+        </div>
 
         <div id="admin-locked-view" class="cartao" style="display: none;">
           <div class="cartao__corpo pilha" style="align-items: flex-start;">
             <h2>Autenticação necessária</h2>
-            <p class="texto-suave texto-legivel">O diagnóstico dos portais, os logs em directo e o disparo manual do robô requerem sessão de administrador.</p>
+            <p class="texto-suave texto-legivel">O diagnóstico em tempo real dos portais, logs em direto e disparo manual requerem sessão de administrador.</p>
             <button type="button" class="botao botao--primario" onclick="openLoginModal()">Entrar como administrador</button>
           </div>
         </div>
@@ -386,8 +491,8 @@
           <div class="cartao">
             <div class="cartao__corpo" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
               <div>
-                <strong>Sessão de administrador activa</strong>
-                <p class="texto-suave texto-pequeno">Controlo do motor de pesquisa e actualização de indicadores.</p>
+                <strong>Sessão de administrador ativa</strong>
+                <p class="texto-suave texto-pequeno">Controlo do motor de pesquisa e atualização dos indicadores analíticos.</p>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" id="trigger-scan-btn" class="botao botao--primario" onclick="triggerManualScan()">Varrer agora</button>
@@ -424,7 +529,7 @@
             <article class="cartao">
               <div class="cartao__cabecalho">
                 <h2 class="cartao__titulo">Logs do robô</h2>
-                <span class="etiqueta etiqueta--neutro">em directo</span>
+                <span class="etiqueta etiqueta--sucesso">em direto</span>
               </div>
               <div class="cartao__corpo">
                 <div class="log-terminal" id="log-terminal">
@@ -441,7 +546,8 @@
 
   <footer class="rodape">
     <div class="contentor">
-      imobot &middot; Barcelos
+      <span>imobot &middot; Barcelos Real Estate Intelligence</span>
+      <span id="footer-run-meta">Dados atualizados em contínuo</span>
     </div>
   </footer>
 
@@ -476,30 +582,59 @@
     let searchTimeout = null;
     let isAuthenticated = false;
     let currentOffset = 0;
-    let lastActiveTab = 'catalog';
+    let lastActiveTab = 'analytics';
+    let currentScope = 'live';
+    let currentPriceCap = '310k';
+    let lastAnalyticsData = null;
+    let parishSortKey = 'count';
+    let parishSortAsc = false;
+    let wsConnection = null;
     const PAGE_LIMIT = 40;
 
+    // Chart.js instances registry
+    const charts = {};
+
+    function getThemeColors() {
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      return {
+        isLight,
+        grid: isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.10)',
+        text: isLight ? '#475569' : '#94a3b8',
+        tooltipBg: isLight ? '#0f172a' : '#1e293b',
+        tooltipBorder: isLight ? '#334155' : 'rgba(148, 163, 184, 0.25)',
+        barBg: isLight ? 'rgba(79, 70, 229, 0.14)' : 'rgba(99, 102, 241, 0.22)',
+      };
+    }
+
     function initTheme() {
-      const saved = localStorage.getItem('imobot_theme');
-      if (saved === 'light' || saved === 'dark') {
-        document.documentElement.setAttribute('data-theme', saved);
-      }
+      const saved = localStorage.getItem('imobot_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', saved);
+      updateThemeButton(saved);
+    }
+
+    function updateThemeButton(theme) {
+      const btn = document.getElementById('theme-toggle-btn');
+      if (btn) btn.innerText = theme === 'dark' ? '☀️ Claro' : '🌙 Escuro';
     }
 
     function toggleTheme() {
-      const current = document.documentElement.getAttribute('data-theme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      let next = 'dark';
-      if (current === 'dark' || (!current && prefersDark)) {
-        next = 'light';
-      }
+      const current = document.documentElement.getAttribute('data-theme') || 'dark';
+      const next = current === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
       localStorage.setItem('imobot_theme', next);
+      updateThemeButton(next);
+      if (lastAnalyticsData) renderAllCharts(lastAnalyticsData);
     }
 
     function fmtEuro(val) {
-      if (!val && val !== 0) return '—';
+      if (val === null || val === undefined || val === 0) return '—';
       return `${Number(val).toLocaleString('pt-PT')} €`;
+    }
+
+    function fmtShortEuro(val) {
+      if (!val) return '—';
+      if (val >= 1000) return `${Math.round(val / 1000)}k €`;
+      return `${val} €`;
     }
 
     function showToast(message) {
@@ -511,15 +646,16 @@
       setTimeout(() => el.remove(), 3200);
     }
 
+    /* ========================================================================
+       Auth
+       ======================================================================== */
     async function checkAuthStatus() {
       try {
         const res = await fetch('/api/auth/status');
         const data = await res.json();
         isAuthenticated = data.authenticated;
         updateAuthUI();
-      } catch (e) {
-        console.error(e);
-      }
+      } catch (e) { console.error(e); }
     }
 
     function updateAuthUI() {
@@ -562,7 +698,6 @@
       const pass = document.getElementById('login-pass').value.trim();
       const btn = document.getElementById('login-submit-btn');
       const err = document.getElementById('login-error');
-
       btn.disabled = true;
       err.style.display = 'none';
 
@@ -577,7 +712,7 @@
           isAuthenticated = true;
           closeLoginModal();
           updateAuthUI();
-          showToast('Sessão iniciada.');
+          showToast('Sessão de administrador iniciada.');
         } else {
           err.innerText = data.detail || 'Credenciais inválidas';
           err.style.display = 'block';
@@ -595,13 +730,14 @@
       isAuthenticated = false;
       updateAuthUI();
       showToast('Sessão terminada.');
-      switchTab('catalog');
+      switchTab('analytics');
     }
 
+    /* ========================================================================
+       Navigation
+       ======================================================================== */
     function switchTab(tabId) {
-      if (tabId !== 'detail') {
-        lastActiveTab = tabId;
-      }
+      if (tabId !== 'detail') lastActiveTab = tabId;
       document.querySelectorAll('.navegacao__item').forEach(b => b.classList.remove('navegacao__item--activo'));
       document.querySelectorAll('.vista').forEach(v => v.classList.remove('activa'));
 
@@ -613,10 +749,10 @@
 
       window.scrollTo({ top: 0, behavior: 'instant' });
 
-      if (tabId === 'catalog') {
-        loadProperties(true);
-      } else if (tabId === 'analytics') {
+      if (tabId === 'analytics') {
         fetchAnalytics();
+      } else if (tabId === 'catalog') {
+        loadProperties(true);
       } else if (tabId === 'deals') {
         fetchDealsAndDrops();
       } else if (tabId === 'admin' && isAuthenticated) {
@@ -625,6 +761,628 @@
       }
     }
 
+    /* ========================================================================
+       Scope & Price Cap Controls
+       ======================================================================== */
+    function setScope(scope) {
+      currentScope = scope;
+      ['live', '30d', 'all'].forEach(s => {
+        document.getElementById(`scope-${s}`).classList.toggle('activo', s === scope);
+      });
+      fetchAnalytics();
+    }
+
+    function setPriceCap(cap) {
+      currentPriceCap = cap;
+      ['310k', 'all'].forEach(c => {
+        document.getElementById(`cap-${c}`).classList.toggle('activo', c === cap);
+      });
+      fetchAnalytics();
+    }
+
+    function jumpToCatalog({ parish = 'Todas', typology = 'Todos', site = 'Todos' } = {}) {
+      document.getElementById('search-input').value = '';
+      document.getElementById('filter-parish').value = parish;
+      document.getElementById('filter-typology').value = typology === 'T4+' ? 'T4' : typology;
+      document.getElementById('filter-site').value = site;
+      document.getElementById('filter-type').value = 'Todos';
+      document.getElementById('filter-min-price').value = '';
+      document.getElementById('filter-max-price').value = currentPriceCap === '310k' ? '310000' : '';
+      document.getElementById('filter-status').value = currentScope === 'live' ? 'live' : 'all';
+      switchTab('catalog');
+    }
+
+    /* ========================================================================
+       Analytics & Interactive Charts
+       ======================================================================== */
+    async function fetchAnalytics() {
+      try {
+        const res = await fetch(`/api/analytics/full?scope=${currentScope}&price_cap=${currentPriceCap}`);
+        const data = await res.json();
+        lastAnalyticsData = data;
+        renderAnalyticsDashboard(data);
+      } catch (e) {
+        console.error('Erro ao carregar métricas:', e);
+      }
+    }
+
+    function renderAnalyticsDashboard(data) {
+      const { meta, sample, kpis } = data;
+
+      // Update scope button counts
+      document.getElementById('scope-live').innerText = `Ativos 7d (${meta.live_7d.toLocaleString('pt-PT')})`;
+      document.getElementById('scope-30d').innerText = `30d (${meta.seen_30d.toLocaleString('pt-PT')})`;
+      document.getElementById('scope-all').innerText = `12m (${meta.total_db.toLocaleString('pt-PT')})`;
+
+      const capLabel = currentPriceCap === '310k' ? 'imóveis até 310.000 €' : 'todo o mercado (10k–1.5M €)';
+      document.getElementById('hero-subtitle').innerText =
+        `${sample.sale_with_price.toLocaleString('pt-PT')} imóveis com preço válido (${capLabel}) · ${meta.total_runs.toLocaleString('pt-PT')} varrimentos acumulados`;
+
+      if (meta.last_run_at) {
+        const dt = new Date(meta.last_run_at);
+        document.getElementById('footer-run-meta').innerText =
+          `Última recolha: ${dt.toLocaleString('pt-PT')} · ${meta.total_db.toLocaleString('pt-PT')} registos`;
+      }
+
+      // KPI 1: Median price + 12m growth
+      document.getElementById('kpi-median-price').innerText = fmtEuro(kpis.median_price);
+      document.getElementById('kpi-iqr-subtext').innerText =
+        `P25 ${fmtEuro(kpis.p25_price)} · P75 ${fmtEuro(kpis.p75_price)}`;
+      const growthEl = document.getElementById('kpi-growth-badge');
+      if (kpis.price_growth_pct !== null && kpis.price_growth_pct !== undefined) {
+        const sign = kpis.price_growth_pct > 0 ? '+' : '';
+        growthEl.innerText = `${sign}${kpis.price_growth_pct}% em 12m`;
+        growthEl.className = `etiqueta ${kpis.price_growth_pct > 0 ? 'etiqueta--aviso' : 'etiqueta--sucesso'}`;
+      } else {
+        growthEl.innerText = 'Mediana';
+      }
+
+      // KPI 2: Stock
+      document.getElementById('kpi-stock-count').innerText = sample.sale_with_price.toLocaleString('pt-PT');
+      document.getElementById('kpi-new-24h').innerText = `+${meta.new_24h} hoje`;
+      document.getElementById('kpi-stock-subtext').innerText =
+        `${meta.live_7d.toLocaleString('pt-PT')} ativos 7d · ${meta.removed_est.toLocaleString('pt-PT')} saídos`;
+
+      // KPI 3: Price / m2
+      document.getElementById('kpi-avg-m2').innerText = kpis.median_m2 ? `${kpis.median_m2.toLocaleString('pt-PT')} €/m²` : '—';
+      document.getElementById('kpi-median-area-badge').innerText = kpis.median_area ? `${kpis.median_area} m² med.` : 'Área N/D';
+      document.getElementById('kpi-m2-subtext').innerText = `Calculado sobre ${kpis.n_m2} imóveis com área declarada`;
+
+      // KPI 4: Price drops
+      document.getElementById('kpi-drops').innerText = kpis.total_price_drops.toLocaleString('pt-PT');
+      document.getElementById('kpi-avg-drop-badge').innerText = `${kpis.avg_drop_pct}% média`;
+      document.getElementById('kpi-drops-subtext').innerText =
+        `${kpis.drops_30d} nos últimos 30d · ${kpis.total_price_hikes} subidas`;
+
+      // KPI 5: Opportunities
+      document.getElementById('kpi-deals').innerText = kpis.total_deals.toLocaleString('pt-PT');
+
+      // KPI 6: Time in portfolio
+      document.getElementById('kpi-age-median').innerText = `${kpis.median_age_days} dias`;
+      document.getElementById('kpi-age-iqr').innerText =
+        `P25 ${kpis.p25_age_days}d · P75 ${kpis.p75_age_days}d`;
+      document.getElementById('kpi-stale-badge').innerText = `${kpis.stale_30d_count} >30d ativos`;
+
+      // Price changes ratio pill
+      document.getElementById('ph-ratio-badge').innerText =
+        `${kpis.total_price_drops} descidas · ${kpis.total_price_hikes} subidas`;
+
+      // Render Charts
+      renderAllCharts(data);
+
+      // Render Heatmap
+      renderParishHeatmap(data.parish_matrix);
+
+      // Render Typology & Type Combined Table
+      const typeRows = (data.by_type || []).map(t => `
+        <tr>
+          <td><strong>${t.type}</strong></td>
+          <td class="numero">${fmtEuro(t.median_price)}</td>
+          <td class="numero texto-suave">${fmtShortEuro(t.p25_price)} – ${fmtShortEuro(t.p75_price)}</td>
+          <td class="numero">${t.median_m2 ? t.median_m2.toLocaleString('pt-PT') + ' €' : '—'}</td>
+          <td class="numero">${t.count}</td>
+        </tr>
+      `).join('');
+      const typoRows = (data.by_typology || []).map(t => `
+        <tr class="${t.is_robust ? '' : 'quadro__fina'}" style="cursor:pointer;" onclick="jumpToCatalog({typology:'${t.typology}'})">
+          <td><span class="etiqueta etiqueta--acento">${t.typology}</span></td>
+          <td class="numero">${fmtEuro(t.median_price)}</td>
+          <td class="numero texto-suave">${fmtShortEuro(t.p25_price)} – ${fmtShortEuro(t.p75_price)}</td>
+          <td class="numero">${t.median_m2 ? t.median_m2.toLocaleString('pt-PT') + ' €' : '—'}</td>
+          <td class="numero">${t.count}</td>
+        </tr>
+      `).join('');
+      document.getElementById('table-type-typo').innerHTML = typeRows + typoRows;
+
+      // Render Stale Active Preview ("Encalhados")
+      const stale = data.stale_active || [];
+      document.getElementById('stale-count-pill').innerText = `${kpis.stale_30d_count} ativos >30d`;
+      const staleEl = document.getElementById('stale-listings-preview');
+      if (stale.length === 0) {
+        staleEl.innerHTML = `<p class="texto-suave texto-pequeno">Nenhum imóvel ativo com mais de 30 dias neste recorte.</p>`;
+      } else {
+        staleEl.innerHTML = stale.slice(0, 8).map(item => {
+          const safeId = (item.id || '').replace(/'/g, "\\'");
+          return `
+            <div class="anuncio anuncio--sem-foto" style="padding:10px 2px;">
+              <div class="anuncio__corpo">
+                <a class="anuncio__titulo" style="font-size:0.88rem;" onclick="openPropertyDetail('${safeId}')">${item.title}</a>
+                <p class="anuncio__meta">${item.typology} · ${item.parish} · ${item.site}</p>
+              </div>
+              <div class="anuncio__preco" style="font-size:0.92rem;">
+                ${item.price}
+                <div style="margin-top:3px;">
+                  <span class="etiqueta ${item.has_dropped ? 'etiqueta--sucesso' : 'etiqueta--aviso'}">
+                    ${item.days_on_market} dias${item.has_dropped ? ' · já baixou' : ''}
+                  </span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Parish Leaderboard
+      renderParishTable();
+
+      // Render Portals Table with 7d Health
+      const healthLabels = {
+        healthy: ['Saudável', 'status-dot--healthy', 'etiqueta--sucesso'],
+        degraded: ['Instável', 'status-dot--degraded', 'etiqueta--aviso'],
+        blocked: ['Bloqueado', 'status-dot--blocked', 'etiqueta--perigo'],
+        empty: ['Sem dados', 'status-dot--empty', 'etiqueta--neutro'],
+        unknown: ['—', 'status-dot--empty', 'etiqueta--neutro'],
+      };
+      document.getElementById('table-by-site').innerHTML = (data.by_site || []).map(s => {
+        const [hLabel, dotCls, badgeCls] = healthLabels[s.health_status] || healthLabels.unknown;
+        const rateStr = s.success_rate !== null && s.success_rate !== undefined ? ` (${s.success_rate}%)` : '';
+        return `
+          <tr style="cursor:pointer;" onclick="jumpToCatalog({site:'${s.site}'})">
+            <td><strong>${s.label}</strong></td>
+            <td><span class="etiqueta ${badgeCls}"><span class="status-dot ${dotCls}"></span>${hLabel}${rateStr}</span></td>
+            <td class="numero">${s.live_count}</td>
+            <td class="numero texto-suave">${s.count}</td>
+            <td class="numero">${s.median_price ? fmtEuro(s.median_price) : '—'}</td>
+            <td class="numero texto-suave">${s.avg_sec ? s.avg_sec + 's' : '—'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Render Age Brackets compact bars
+      document.getElementById('age-brackets-container').innerHTML =
+        `<p class="campo__rotulo" style="margin-top:4px;">Distribuição por Tempo em Carteira</p>` +
+        (data.age_brackets || []).map(b => `
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:4px;">
+              <span>${b.label}</span>
+              <span class="numero texto-suave">${b.count} (${b.pct}%)</span>
+            </div>
+            <div class="barra"><div class="barra__preenchimento" style="width:${b.bar_pct}%"></div></div>
+          </div>
+        `).join('');
+    }
+
+    function destroyChart(key) {
+      if (charts[key]) {
+        charts[key].destroy();
+        delete charts[key];
+      }
+    }
+
+    function renderAllCharts(data) {
+      const tc = getThemeColors();
+      Chart.defaults.color = tc.text;
+      Chart.defaults.font.family = "'Inter', sans-serif";
+
+      const commonTooltip = {
+        backgroundColor: tc.tooltipBg,
+        borderColor: tc.tooltipBorder,
+        borderWidth: 1,
+        padding: 11,
+        titleFont: { weight: '600', size: 12 },
+        bodyFont: { family: "'JetBrains Mono', monospace", size: 12 },
+      };
+
+      // 1. Monthly Trend Chart (Lines + Volume Bars)
+      destroyChart('monthly');
+      const trend = data.monthly_trend || [];
+      const ctxMonthly = document.getElementById('chart-monthly-trend');
+      if (ctxMonthly && trend.length) {
+        charts.monthly = new Chart(ctxMonthly, {
+          type: 'line',
+          data: {
+            labels: trend.map(t => t.label),
+            datasets: [
+              {
+                label: 'Mediana Geral',
+                data: trend.map(t => t.median_all),
+                borderColor: '#6366f1',
+                backgroundColor: 'rgba(99, 102, 241, 0.14)',
+                borderWidth: 2.6,
+                tension: 0.32,
+                fill: true,
+                pointRadius: 3.5,
+                pointHoverRadius: 6,
+                yAxisID: 'y',
+              },
+              {
+                label: 'Apartamentos',
+                data: trend.map(t => t.median_apt),
+                borderColor: '#06b6d4',
+                borderWidth: 2,
+                tension: 0.32,
+                pointRadius: 2.5,
+                yAxisID: 'y',
+              },
+              {
+                label: 'Moradias',
+                data: trend.map(t => t.median_mor),
+                borderColor: '#f59e0b',
+                borderWidth: 2,
+                tension: 0.32,
+                pointRadius: 2.5,
+                yAxisID: 'y',
+              },
+              {
+                label: 'T2',
+                data: trend.map(t => t.median_t2),
+                borderColor: '#10b981',
+                borderWidth: 1.8,
+                borderDash: [5, 4],
+                tension: 0.32,
+                pointRadius: 2,
+                hidden: true,
+                yAxisID: 'y',
+              },
+              {
+                label: 'T3',
+                data: trend.map(t => t.median_t3),
+                borderColor: '#ec4899',
+                borderWidth: 1.8,
+                borderDash: [5, 4],
+                tension: 0.32,
+                pointRadius: 2,
+                hidden: true,
+                yAxisID: 'y',
+              },
+              {
+                type: 'bar',
+                label: 'Novos anúncios',
+                data: trend.map(t => t.count),
+                backgroundColor: tc.barBg,
+                borderRadius: 5,
+                maxBarThickness: 28,
+                yAxisID: 'y1',
+                order: 10,
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                ...commonTooltip,
+                callbacks: {
+                  label: (ctx) => {
+                    if (ctx.dataset.yAxisID === 'y1') return ` ${ctx.dataset.label}: ${ctx.parsed.y} imóveis`;
+                    return ctx.parsed.y ? ` ${ctx.dataset.label}: ${fmtEuro(ctx.parsed.y)}` : null;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { grid: { display: false } },
+              y: {
+                position: 'left',
+                grid: { color: tc.grid },
+                ticks: { callback: v => `${Math.round(v / 1000)}k €` }
+              },
+              y1: {
+                position: 'right',
+                grid: { display: false },
+                ticks: { display: false },
+                suggestedMax: Math.max(...trend.map(t => t.count), 10) * 3.2
+              }
+            }
+          }
+        });
+      }
+
+      // 2. Price Brackets Bar Chart
+      destroyChart('brackets');
+      const brackets = data.price_brackets || [];
+      const ctxBrackets = document.getElementById('chart-price-brackets');
+      if (ctxBrackets && brackets.length) {
+        charts.brackets = new Chart(ctxBrackets, {
+          type: 'bar',
+          data: {
+            labels: brackets.map(b => b.label),
+            datasets: [{
+              label: 'Imóveis',
+              data: brackets.map(b => b.count),
+              backgroundColor: brackets.map((_, idx) => idx === brackets.length - 1 ? '#06b6d4' : '#6366f1'),
+              borderRadius: 7,
+              maxBarThickness: 42,
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                ...commonTooltip,
+                callbacks: {
+                  label: (ctx) => {
+                    const b = brackets[ctx.dataIndex];
+                    return ` ${b.count} imóveis (${b.pct}%)`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { grid: { display: false } },
+              y: { grid: { color: tc.grid }, beginAtZero: true }
+            }
+          }
+        });
+      }
+
+      // 3. Price Drops vs Hikes Monthly
+      destroyChart('changes');
+      const changes = data.price_changes_monthly || [];
+      const ctxChanges = document.getElementById('chart-price-changes');
+      if (ctxChanges && changes.length) {
+        charts.changes = new Chart(ctxChanges, {
+          type: 'bar',
+          data: {
+            labels: changes.map(c => c.label),
+            datasets: [
+              {
+                label: 'Descidas',
+                data: changes.map(c => c.drops),
+                backgroundColor: '#10b981',
+                borderRadius: 6,
+                maxBarThickness: 34,
+              },
+              {
+                label: 'Subidas',
+                data: changes.map(c => c.hikes),
+                backgroundColor: '#f43f5e',
+                borderRadius: 6,
+                maxBarThickness: 34,
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'top', align: 'end', labels: { boxWidth: 10, usePointStyle: true } },
+              tooltip: {
+                ...commonTooltip,
+                callbacks: {
+                  afterBody: (items) => {
+                    const c = changes[items[0].dataIndex];
+                    return c.avg_drop_pct ? `\nQueda média: ${c.avg_drop_pct}%` : '';
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { grid: { display: false } },
+              y: { grid: { color: tc.grid }, beginAtZero: true }
+            }
+          }
+        });
+      }
+
+      // 4. By Typology Horizontal Bar
+      destroyChart('typo');
+      const typos = data.by_typology || [];
+      const ctxTypo = document.getElementById('chart-typology');
+      if (ctxTypo && typos.length) {
+        charts.typo = new Chart(ctxTypo, {
+          type: 'bar',
+          data: {
+            labels: typos.map(t => t.typology),
+            datasets: [{
+              label: 'Preço Mediano',
+              data: typos.map(t => t.median_price),
+              backgroundColor: ['#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7', '#ec4899'],
+              borderRadius: 6,
+              maxBarThickness: 28,
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                ...commonTooltip,
+                callbacks: {
+                  label: (ctx) => {
+                    const t = typos[ctx.dataIndex];
+                    return ` Mediana: ${fmtEuro(t.median_price)} (n=${t.count})`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { grid: { color: tc.grid }, ticks: { callback: v => `${Math.round(v / 1000)}k €` } },
+              y: { grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      // 5. Portals Doughnut
+      destroyChart('portals');
+      const sites = (data.by_site || []).slice(0, 8);
+      const otherCnt = (data.by_site || []).slice(8).reduce((acc, s) => acc + s.count, 0);
+      const pLabels = sites.map(s => s.label);
+      const pCounts = sites.map(s => s.count);
+      if (otherCnt > 0) {
+        pLabels.push('Outros');
+        pCounts.push(otherCnt);
+      }
+      const ctxPortals = document.getElementById('chart-portals');
+      if (ctxPortals && pLabels.length) {
+        charts.portals = new Chart(ctxPortals, {
+          type: 'doughnut',
+          data: {
+            labels: pLabels,
+            datasets: [{
+              data: pCounts,
+              backgroundColor: ['#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#3b82f6', '#14b8a6', '#64748b'],
+              borderWidth: 0,
+              hoverOffset: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: { position: 'right', labels: { boxWidth: 10, padding: 10, font: { size: 11 } } },
+              tooltip: {
+                ...commonTooltip,
+                callbacks: {
+                  label: (ctx) => ` ${ctx.label}: ${ctx.parsed.toLocaleString('pt-PT')} anúncios`
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function toggleTrendSeries(index) {
+      const chart = charts.monthly;
+      if (!chart) return;
+      const meta = chart.getDatasetMeta(index);
+      meta.hidden = meta.hidden === null ? !chart.data.datasets[index].hidden : !meta.hidden;
+      const btn = document.querySelector(`#trend-series-toggles .chip-toggle[data-series="${index}"]`);
+      if (btn) btn.classList.toggle('activo', !meta.hidden);
+      chart.update();
+    }
+
+    function renderParishHeatmap(matrix) {
+      const container = document.getElementById('parish-heatmap-container');
+      if (!matrix || !matrix.rows || !matrix.rows.length) {
+        container.innerHTML = `<p class="texto-suave texto-pequeno">Dados insuficientes para gerar matriz neste recorte.</p>`;
+        return;
+      }
+
+      const minV = matrix.min_median || 100000;
+      const maxV = Math.max(minV + 1, matrix.max_median || 310000);
+      const typos = matrix.typologies || ['T1', 'T2', 'T3', 'T4+'];
+
+      function heatStyle(val) {
+        const ratio = Math.max(0, Math.min(1, (val - minV) / (maxV - minV)));
+        // 0 = emerald (cheap), 0.5 = indigo (mid), 1 = rose/amber (expensive)
+        if (ratio < 0.35) {
+          return `background: rgba(16, 185, 129, ${0.16 + (0.35 - ratio) * 0.45}); color: var(--success);`;
+        } else if (ratio < 0.68) {
+          return `background: rgba(99, 102, 241, ${0.15 + (ratio - 0.35) * 0.45}); color: var(--accent-bright);`;
+        } else {
+          return `background: rgba(244, 63, 94, ${0.16 + (ratio - 0.68) * 0.6}); color: var(--danger);`;
+        }
+      }
+
+      const headerCols = typos.map(t => `<th>${t}</th>`).join('');
+      const bodyRows = matrix.rows.map(row => {
+        const safeParish = row.parish.replace(/'/g, "\\'");
+        const cellsHtml = typos.map(t => {
+          const cell = row.cells[t];
+          if (!cell) return `<td><div class="heat-cell heat-cell--empty">—</div></td>`;
+          return `
+            <td>
+              <div class="heat-cell" style="${heatStyle(cell.median)}" onclick="jumpToCatalog({parish:'${safeParish}', typology:'${t}'})" title="${row.parish} · ${t}: ${fmtEuro(cell.median)} (${cell.count} imóveis)">
+                <span class="heat-cell__price">${fmtShortEuro(cell.median)}</span>
+                <span class="heat-cell__cnt">n=${cell.count}</span>
+              </div>
+            </td>
+          `;
+        }).join('');
+
+        return `
+          <tr>
+            <td class="heatmap-parish" style="cursor:pointer;" onclick="jumpToCatalog({parish:'${safeParish}'})">
+              ${row.parish}
+              <small>${row.total} imóveis · ${row.live_count} ativos</small>
+            </td>
+            ${cellsHtml}
+            <td class="numero" style="padding-left:12px;"><strong>${fmtEuro(row.overall_median)}</strong></td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <table class="heatmap-table">
+          <thead>
+            <tr>
+              <th>Freguesia</th>
+              ${headerCols}
+              <th style="text-align:right;">Mediana Geral</th>
+            </tr>
+          </thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+      `;
+    }
+
+    function sortParishTable(key) {
+      if (parishSortKey === key) {
+        parishSortAsc = !parishSortAsc;
+      } else {
+        parishSortKey = key;
+        parishSortAsc = key === 'parish';
+      }
+      renderParishTable();
+    }
+
+    function renderParishTable() {
+      if (!lastAnalyticsData) return;
+      const filterTxt = (document.getElementById('parish-search-input').value || '').trim().toLowerCase();
+      let rows = [...(lastAnalyticsData.by_parish || [])];
+      if (filterTxt) {
+        rows = rows.filter(r => r.parish.toLowerCase().includes(filterTxt));
+      }
+
+      rows.sort((a, b) => {
+        const va = a[parishSortKey] ?? 0;
+        const vb = b[parishSortKey] ?? 0;
+        if (typeof va === 'string') return parishSortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+        return parishSortAsc ? va - vb : vb - va;
+      });
+
+      document.getElementById('table-by-parish').innerHTML = rows.map(p => {
+        const safeP = p.parish.replace(/'/g, "\\'");
+        return `
+          <tr class="${p.is_robust ? '' : 'quadro__fina'}" style="cursor:pointer;" onclick="jumpToCatalog({parish:'${safeP}'})">
+            <td><strong>${p.parish}</strong></td>
+            <td class="numero">${fmtEuro(p.median_price)}</td>
+            <td class="quadro__barra">
+              <div class="barra"><div class="barra__preenchimento" style="width:${p.bar_pct}%"></div></div>
+            </td>
+            <td class="numero texto-suave">${fmtShortEuro(p.p25_price)} – ${fmtShortEuro(p.p75_price)}</td>
+            <td class="numero"><span class="etiqueta etiqueta--ciano">${p.live_count}</span></td>
+            <td class="numero">${p.drops_count ? `<span class="etiqueta etiqueta--sucesso">${p.drops_count}</span>` : '<span class="texto-suave">0</span>'}</td>
+            <td class="numero">${p.count}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /* ========================================================================
+       Catalog
+       ======================================================================== */
     async function loadFilterOptions() {
       try {
         const res = await fetch('/api/filters');
@@ -633,23 +1391,21 @@
         const siteSelect = document.getElementById('filter-site');
         siteSelect.innerHTML = '<option value="Todos">Todos os portais</option>';
         data.sites.forEach(s => {
-          siteSelect.innerHTML += `<option value="${s.site}">${s.site} (${s.count})</option>`;
+          siteSelect.innerHTML += `<option value="${s.site}">${s.label} (${s.count})</option>`;
         });
 
         const typoSelect = document.getElementById('filter-typology');
-        typoSelect.innerHTML = '<option value="Todos">Todas as tipologias</option>';
+        typoSelect.innerHTML = '<option value="Todos">Todas</option>';
         data.typologies.forEach(t => {
           typoSelect.innerHTML += `<option value="${t.typology}">${t.typology} (${t.count})</option>`;
         });
 
         const parishSelect = document.getElementById('filter-parish');
-        parishSelect.innerHTML = '<option value="Todas">Todas as freguesias</option>';
+        parishSelect.innerHTML = '<option value="Todas">Todas</option>';
         data.parishes.forEach(p => {
           parishSelect.innerHTML += `<option value="${p.parish}">${p.parish} (${p.count})</option>`;
         });
-      } catch (e) {
-        console.error(e);
-      }
+      } catch (e) { console.error(e); }
     }
 
     function resetFilters() {
@@ -660,19 +1416,14 @@
       document.getElementById('filter-parish').value = 'Todas';
       document.getElementById('filter-min-price').value = '';
       document.getElementById('filter-max-price').value = '';
-      document.getElementById('filter-status').value = 'active';
+      document.getElementById('filter-status').value = 'live';
       document.getElementById('filter-sort').value = 'newest';
       loadProperties(true);
     }
 
-    function filterByParishFromTable(parishName) {
-      document.getElementById('filter-parish').value = parishName;
-      switchTab('catalog');
-    }
-
     function debounceSearch() {
       clearTimeout(searchTimeout);
-      searchTimeout = setTimeout(() => loadProperties(true), 300);
+      searchTimeout = setTimeout(() => loadProperties(true), 280);
     }
 
     function renderAnuncioRow(p) {
@@ -681,18 +1432,14 @@
       if (p.area_m2) metaParts.push(`${p.area_m2} m²`);
       if (p.price_per_m2) metaParts.push(`${Math.round(p.price_per_m2).toLocaleString('pt-PT')} €/m²`);
       if (p.parish) metaParts.push(p.parish);
-      if (p.site) metaParts.push(p.site);
+      if (p.site_label || p.site) metaParts.push(p.site_label || p.site);
 
       const badges = [];
-      if (p.is_new) {
-        badges.push(`<span class="etiqueta etiqueta--acento">Novo</span>`);
-      }
-      if (p.opportunity_score >= 78) {
-        badges.push(`<span class="etiqueta etiqueta--sucesso">abaixo do mercado</span>`);
-      }
-      if (p.has_garage) {
-        badges.push(`<span class="etiqueta etiqueta--neutro">Garagem</span>`);
-      }
+      if (p.is_new) badges.push(`<span class="etiqueta etiqueta--acento">Novo</span>`);
+      if (p.opportunity_score >= 78) badges.push(`<span class="etiqueta etiqueta--sucesso">Score ${p.opportunity_score}</span>`);
+      if (p.is_active && p.days_on_market >= 30) badges.push(`<span class="etiqueta etiqueta--aviso">${p.days_on_market}d em carteira</span>`);
+      if (p.has_garage) badges.push(`<span class="etiqueta etiqueta--neutro">Garagem</span>`);
+      if (!p.is_active) badges.push(`<span class="etiqueta etiqueta--neutro">Saído</span>`);
 
       const safeId = (p.id || '').replace(/'/g, "\\'");
       const imgHtml = p.image_url
@@ -709,7 +1456,7 @@
           </div>
           <div class="anuncio__preco">
             ${p.price}
-            <p class="texto-suave texto-pequeno">visto ${p.age_label || 'recentemente'}</p>
+            <p class="texto-suave texto-pequeno" style="font-family:var(--font-sans); font-weight:400;">descoberto ${p.age_label || 'recentemente'}</p>
           </div>
         </div>
       `;
@@ -748,7 +1495,7 @@
         const total = data.total ?? props.length;
 
         if (reset) container.innerHTML = '';
-        countLabel.innerText = `${total.toLocaleString('pt-PT')} anúncios`;
+        countLabel.innerText = `${total.toLocaleString('pt-PT')} anúncios encontrados`;
 
         if (props.length === 0 && reset) {
           container.innerHTML = `<p class="texto-suave">Nenhum anúncio encontrado para estes filtros.</p>`;
@@ -757,8 +1504,8 @@
         }
 
         container.insertAdjacentHTML('beforeend', props.map(renderAnuncioRow).join(''));
-
         currentOffset += props.length;
+
         if (currentOffset < total) {
           loadMoreWrap.style.display = 'flex';
           document.getElementById('load-more-btn').innerText = `Mostrar mais (${currentOffset} de ${total.toLocaleString('pt-PT')})`;
@@ -771,25 +1518,25 @@
       }
     }
 
+    /* ========================================================================
+       Property Detail
+       ======================================================================== */
     function renderPositioningBlock(title, subtitle, dist, unitSuffix) {
       if (!dist) {
         return `
-          <div class="leitura pilha">
+          <div class="leitura pilha-apertada">
             <div>
               <h3 class="leitura__titulo">${title}</h3>
               <p class="texto-suave texto-pequeno">${subtitle}</p>
             </div>
-            <p class="texto-suave texto-pequeno">Este anúncio não tem dados suficientes para comparar nesta métrica.</p>
+            <p class="texto-suave texto-pequeno">Dados insuficientes para posicionar nesta métrica.</p>
           </div>
         `;
       }
 
       const dotsSvg = (dist.dots || []).map(x => `<circle class="posicionamento__ponto" cx="${x}" cy="22" r="2.5"></circle>`).join('');
       const t = dist.target;
-      let targetSvg = '';
-      let mainValHtml = '';
-      let diffHtml = '';
-      let rankHtml = '';
+      let targetSvg = '', mainValHtml = '', diffHtml = '', rankHtml = '';
 
       if (t) {
         targetSvg = `
@@ -805,20 +1552,20 @@
           </div>
         `;
         diffHtml = `
-          <p>
+          <p class="texto-pequeno">
             Mediana dos comparáveis: <strong>${dist.median.toLocaleString('pt-PT')} ${unitSuffix}</strong>
-            — este anúncio está <span class="etiqueta ${tagClass}">${sign}${t.diff.toLocaleString('pt-PT')} ${unitSuffix} (${sign}${t.diff_pct} %)</span>
+            — <span class="etiqueta ${tagClass}">${sign}${t.diff.toLocaleString('pt-PT')} ${unitSuffix} (${sign}${t.diff_pct}%)</span>
           </p>
         `;
         rankHtml = `
           <p class="texto-suave texto-pequeno">
-            Mais caro do que ${t.percentile_rank} % dos comparáveis (mínimo ${dist.min.toLocaleString('pt-PT')} ${unitSuffix}, máximo ${dist.max.toLocaleString('pt-PT')} ${unitSuffix}).
+            Mais caro do que ${t.percentile_rank}% dos comparáveis (mín. ${dist.min.toLocaleString('pt-PT')} · máx. ${dist.max.toLocaleString('pt-PT')} ${unitSuffix}).
           </p>
         `;
       }
 
       return `
-        <div class="leitura pilha">
+        <div class="leitura pilha-apertada">
           <div>
             <h3 class="leitura__titulo">${title}</h3>
             <p class="texto-suave texto-pequeno">${subtitle}</p>
@@ -833,10 +1580,10 @@
             ${dotsSvg}
             ${targetSvg}
           </svg>
-          <p class="posicionamento__legenda texto-suave texto-pequeno">
-            <span>p10 ${dist.p10.toLocaleString('pt-PT')} ${unitSuffix}</span>
-            <span>mediana ${dist.median.toLocaleString('pt-PT')} ${unitSuffix}</span>
-            <span>p90 ${dist.p90.toLocaleString('pt-PT')} ${unitSuffix}</span>
+          <p class="posicionamento__legenda texto-suave">
+            <span>p10 ${dist.p10.toLocaleString('pt-PT')}</span>
+            <span>med ${dist.median.toLocaleString('pt-PT')}</span>
+            <span>p90 ${dist.p90.toLocaleString('pt-PT')}</span>
           </p>
           ${rankHtml}
         </div>
@@ -854,29 +1601,17 @@
         const d = await res.json();
         const comp = d.comparables || {};
 
-        const priceBlock = renderPositioningBlock(
-          'Preço total',
-          'O que se pede ao todo pelo imóvel.',
-          comp.price_distribution,
-          '€'
-        );
-
+        const priceBlock = renderPositioningBlock('Preço total', 'Posicionamento face aos comparáveis da mesma tipologia.', comp.price_distribution, '€');
         const m2Subtitle = d.area_m2
-          ? `Este anúncio declara ${d.area_m2} m²${comp.median_area ? `; a mediana da amostra é ${comp.median_area} m².` : '.'}`
+          ? `Área declarada: ${d.area_m2} m²${comp.median_area ? ` (mediana da amostra: ${comp.median_area} m²)` : ''}.`
           : 'Área não indicada pelo portal.';
-
-        const m2Block = renderPositioningBlock(
-          'Preço por m²',
-          m2Subtitle,
-          d.price_per_m2 ? comp.m2_distribution : null,
-          '€/m²'
-        );
+        const m2Block = renderPositioningBlock('Preço por m²', m2Subtitle, d.price_per_m2 ? comp.m2_distribution : null, '€/m²');
 
         const historyItems = (d.price_history && d.price_history.length > 0)
           ? `<ul class="historico">` + d.price_history.map(h => `
               <li class="historico__linha">
                 <span class="historico__data">${h.detected_at}</span>
-                <span class="historico__valor">${h.old_price} &rarr; ${h.new_price} (${h.change_pct} %)</span>
+                <span class="historico__valor">${h.old_price} &rarr; ${h.new_price} (${h.change_pct}%)</span>
               </li>
             `).join('') + `</ul>`
           : `<p class="texto-suave texto-pequeno">Sem alterações de preço registadas desde a primeira recolha.</p>`;
@@ -885,15 +1620,13 @@
           ? `
             <div class="cartao">
               <div class="cartao__cabecalho cartao__cabecalho--empilhado">
-                <h2 class="cartao__titulo">Anúncios semelhantes na mesma freguesia</h2>
-                <p class="texto-suave texto-pequeno">Mesma tipologia e freguesia com preço dentro de ±3 %.</p>
+                <h2 class="cartao__titulo">Possíveis duplicados / semelhantes na mesma freguesia</h2>
+                <p class="texto-suave texto-pequeno">Mesma tipologia e freguesia com preço dentro de ±3%</p>
               </div>
               <div class="cartao__corpo">
                 <div class="tabela-rolavel">
                   <table class="tabela tabela--compacta">
-                    <thead>
-                      <tr><th>Portal</th><th>Título</th><th class="numero">Preço</th><th>Descoberto</th><th></th></tr>
-                    </thead>
+                    <thead><tr><th>Portal</th><th>Título</th><th class="numero">Preço</th><th>Descoberto</th><th></th></tr></thead>
                     <tbody>
                       ${d.similar_listings.map(s => `
                         <tr>
@@ -901,7 +1634,7 @@
                           <td>${s.title}</td>
                           <td class="numero">${s.price}</td>
                           <td>${s.found_at}</td>
-                          <td><a href="${s.url}" target="_blank" rel="noopener">Abrir no portal</a></td>
+                          <td><a href="${s.url}" target="_blank" rel="noopener">Abrir</a></td>
                         </tr>
                       `).join('')}
                     </tbody>
@@ -909,90 +1642,53 @@
                 </div>
               </div>
             </div>
-          `
-          : '';
+          ` : '';
 
         body.innerHTML = `
           <div class="ficha-topo ${d.image_url ? 'ficha-topo--com-foto' : ''}">
             ${d.image_url ? `<img class="anuncio__imagem anuncio__imagem--grande" src="${d.image_url}" alt="">` : ''}
             <div class="ficha-topo__corpo">
-              <div class="ficha-topo__identidade">
+              <div class="pilha-apertada">
                 <h1 class="ficha-topo__titulo">${d.title}</h1>
-                <p class="anuncio__etiquetas">
+                <div class="anuncio__etiquetas">
                   <span class="etiqueta etiqueta--neutro">${d.site}</span>
-                  <span class="etiqueta ${d.is_active ? 'etiqueta--sucesso' : 'etiqueta--neutro'}">${d.is_active ? 'Activo' : 'Removido'}</span>
-                  ${d.opportunity_score >= 78 ? '<span class="etiqueta etiqueta--sucesso">abaixo do mercado</span>' : ''}
-                </p>
+                  <span class="etiqueta ${d.is_active ? 'etiqueta--sucesso' : 'etiqueta--neutro'}">${d.is_active ? 'Ativo (7d)' : 'Saído'}</span>
+                  <span class="etiqueta ${d.opportunity_score >= 78 ? 'etiqueta--sucesso' : 'etiqueta--acento'}">Score ${d.opportunity_score}/100</span>
+                </div>
               </div>
-
-              <p class="ficha-topo__preco">
-                <span class="anuncio__preco anuncio__preco--grande">${d.price}</span>
-              </p>
-
+              <div class="anuncio__preco anuncio__preco--grande" style="text-align:left;">${d.price}</div>
               <dl class="factos">
-                <div class="factos__item">
-                  <dt class="factos__rotulo">Tipologia</dt>
-                  <dd class="factos__valor">${d.typology}</dd>
-                </div>
-                <div class="factos__item">
-                  <dt class="factos__rotulo">Freguesia</dt>
-                  <dd class="factos__valor">${d.parish}</dd>
-                </div>
-                <div class="factos__item">
-                  <dt class="factos__rotulo">Área</dt>
-                  <dd class="factos__valor">${d.area_m2 ? d.area_m2 + ' m²' : '—'}</dd>
-                </div>
-                <div class="factos__item">
-                  <dt class="factos__rotulo">Preço / m²</dt>
-                  <dd class="factos__valor">${d.price_per_m2 ? d.price_per_m2.toLocaleString('pt-PT') + ' €/m²' : '—'}</dd>
-                </div>
-                <div class="factos__item">
-                  <dt class="factos__rotulo">Tipo</dt>
-                  <dd class="factos__valor">${d.property_type}</dd>
-                </div>
-                <div class="factos__item">
-                  <dt class="factos__rotulo">Concelho</dt>
-                  <dd class="factos__valor">Barcelos</dd>
-                </div>
+                <div class="factos__item"><dt class="factos__rotulo">Tipologia</dt><dd class="factos__valor">${d.typology}</dd></div>
+                <div class="factos__item"><dt class="factos__rotulo">Freguesia</dt><dd class="factos__valor">${d.parish}</dd></div>
+                <div class="factos__item"><dt class="factos__rotulo">Área</dt><dd class="factos__valor">${d.area_m2 ? d.area_m2 + ' m²' : '—'}</dd></div>
+                <div class="factos__item"><dt class="factos__rotulo">Preço / m²</dt><dd class="factos__valor">${d.price_per_m2 ? d.price_per_m2.toLocaleString('pt-PT') + ' €/m²' : '—'}</dd></div>
+                <div class="factos__item"><dt class="factos__rotulo">Tipo</dt><dd class="factos__valor">${d.property_type}</dd></div>
+                <div class="factos__item"><dt class="factos__rotulo">Estado</dt><dd class="factos__valor">${d.condition}</dd></div>
               </dl>
-
-              <a class="botao botao--primario" style="align-self:flex-start;" href="${d.url}" target="_blank" rel="noopener">Abrir no portal (${d.site})</a>
+              <a class="botao botao--primario" style="align-self:flex-start;" href="${d.url}" target="_blank" rel="noopener">Abrir no portal (${d.site}) &nearr;</a>
             </div>
           </div>
 
           <div class="cartao">
             <div class="cartao__cabecalho cartao__cabecalho--empilhado">
-              <h2 class="cartao__titulo">Como se compara</h2>
-              <p class="texto-suave texto-pequeno texto-legivel">
-                Contra <strong>${comp.sample_count || 0} imóveis</strong> semelhantes (${comp.typology} à venda em Barcelos). Mediana e percentis, nunca média.
-              </p>
+              <h2 class="cartao__titulo">Posicionamento Estatístico</h2>
+              <p class="texto-suave texto-pequeno">Comparado com <strong>${comp.sample_count || 0} imóveis</strong> ${comp.typology} à venda em Barcelos.</p>
             </div>
-            <div class="cartao__corpo pilha">
-              <div class="grelha grelha--2">
-                ${priceBlock}
-                ${m2Block}
-              </div>
+            <div class="cartao__corpo">
+              <div class="grelha grelha--2">${priceBlock}${m2Block}</div>
             </div>
           </div>
 
           <div class="grelha grelha--2">
             <div class="cartao">
-              <div class="cartao__cabecalho cartao__cabecalho--empilhado">
-                <h2 class="cartao__titulo">Histórico de preços</h2>
-              </div>
-              <div class="cartao__corpo pilha">
-                ${historyItems}
-              </div>
+              <div class="cartao__cabecalho"><h2 class="cartao__titulo">Histórico de Preços</h2></div>
+              <div class="cartao__corpo">${historyItems}</div>
             </div>
-
             <div class="cartao">
-              <div class="cartao__cabecalho cartao__cabecalho--empilhado">
-                <h2 class="cartao__titulo">Tempo e verificação</h2>
-              </div>
+              <div class="cartao__cabecalho"><h2 class="cartao__titulo">Tempo e Verificação</h2></div>
               <div class="cartao__corpo pilha-apertada">
-                <p>Visto pela 1.ª vez em ${d.found_at_str} (${d.found_age})</p>
-                <p class="texto-suave texto-pequeno">É a primeira vez que o robô o recolheu, não a data de publicação original.</p>
-                <p>Última verificação ${d.last_seen_age}</p>
+                <p>Descoberto em <strong>${d.found_at_str}</strong> (${d.found_age})</p>
+                <p class="texto-suave texto-pequeno">Última vez visto pelo scraper: ${d.last_seen_age}</p>
               </div>
             </div>
           </div>
@@ -1006,147 +1702,36 @@
     }
 
     function closePropertyDetail() {
-      switchTab(lastActiveTab || 'catalog');
+      switchTab(lastActiveTab || 'analytics');
     }
 
-    async function fetchAnalytics() {
-      try {
-        const res = await fetch('/api/analytics/full');
-        const data = await res.json();
-        const kpis = data.kpis;
-        const sample = data.sample;
-
-        document.getElementById('stat-total-active').innerText = sample.total_active.toLocaleString('pt-PT');
-        document.getElementById('stat-sale-with-price').innerText = sample.sale_with_price.toLocaleString('pt-PT');
-        document.getElementById('stat-with-area').innerText = sample.with_area.toLocaleString('pt-PT');
-
-        document.getElementById('sample-breakdown-tbody').innerHTML = `
-          <tr>
-            <td>Não têm área declarada no anúncio</td>
-            <td class="numero">${sample.no_area.toLocaleString('pt-PT')}</td>
-          </tr>
-          <tr>
-            <td>Não têm preço (sob consulta)</td>
-            <td class="numero">${sample.no_price.toLocaleString('pt-PT')}</td>
-          </tr>
-          <tr>
-            <td>Valores simbólicos ou arrendamentos (&le; 2 500 €)</td>
-            <td class="numero">${sample.rent_or_low.toLocaleString('pt-PT')}</td>
-          </tr>
-        `;
-
-        document.getElementById('kpi-median-price').innerText = fmtEuro(kpis.median_price);
-        document.getElementById('kpi-iqr-subtext').innerText = `metade entre ${fmtEuro(kpis.p25_price)} e ${fmtEuro(kpis.p75_price)}`;
-        document.getElementById('kpi-avg-m2').innerText = kpis.median_m2 ? `${kpis.median_m2.toLocaleString('pt-PT')} €/m²` : '—';
-        document.getElementById('kpi-m2-subtext').innerText = `n = ${kpis.n_m2}`;
-        document.getElementById('kpi-median-area').innerText = kpis.median_area ? `${kpis.median_area} m²` : '—';
-
-        document.getElementById('kpi-age-median').innerText = `${kpis.median_age_days} dias`;
-        document.getElementById('kpi-age-iqr').innerText = `metade entre ${kpis.p25_age_days} e ${kpis.p75_age_days} dias`;
-        document.getElementById('kpi-drops').innerText = kpis.total_price_drops;
-        document.getElementById('kpi-deals').innerText = kpis.total_deals;
-
-        document.getElementById('table-by-typology').innerHTML = data.by_typology.map(t => `
-          <tr class="${t.is_robust ? '' : 'quadro__fina'}">
-            <td>${t.typology}</td>
-            <td class="numero quadro__valor">${t.median_m2 ? t.median_m2.toLocaleString('pt-PT') + ' €/m²' : '—'}</td>
-            <td class="quadro__barra">
-              ${t.is_robust
-                ? `<div class="barra"><div class="barra__preenchimento" style="width:${t.bar_pct}%"></div></div>`
-                : `<span class="texto-pequeno">amostra fina</span>`}
-            </td>
-            <td class="numero quadro__valor">${fmtEuro(t.median_price)}</td>
-            <td class="numero">${t.count}</td>
-          </tr>
-        `).join('');
-
-        document.getElementById('table-by-type').innerHTML = data.by_type.map(t => `
-          <tr>
-            <td>${t.type.toLowerCase()}</td>
-            <td class="numero quadro__valor">${t.median_m2 ? t.median_m2.toLocaleString('pt-PT') + ' €/m²' : '—'}</td>
-            <td class="quadro__barra">
-              <div class="barra"><div class="barra__preenchimento" style="width:${t.bar_pct}%"></div></div>
-            </td>
-            <td class="numero quadro__valor">${fmtEuro(t.median_price)}</td>
-            <td class="numero">${t.count}</td>
-          </tr>
-        `).join('');
-
-        document.getElementById('table-by-parish').innerHTML = data.by_parish.map(p => `
-          <tr class="${p.is_robust ? '' : 'quadro__fina'}" style="cursor:pointer;" onclick="filterByParishFromTable('${p.parish.replace(/'/g, "\\'")}')">
-            <td>${p.parish}</td>
-            <td class="numero quadro__valor">${fmtEuro(p.median_price)}</td>
-            <td class="quadro__barra">
-              ${p.is_robust
-                ? `<div class="barra"><div class="barra__preenchimento" style="width:${p.bar_pct}%"></div></div>`
-                : `<span class="texto-pequeno">amostra fina</span>`}
-            </td>
-            <td class="numero quadro__valor">${fmtEuro(p.avg_price)}</td>
-            <td class="numero quadro__valor">${fmtEuro(p.min_price)} – ${fmtEuro(p.max_price)}</td>
-            <td class="numero">${p.count}</td>
-          </tr>
-        `).join('');
-
-        document.getElementById('price-brackets-container').innerHTML = data.price_brackets.map(b => `
-          <div>
-            <p class="texto-pequeno">
-              ${b.label}
-              <span class="texto-suave numero"> — ${b.count} imóveis · ${b.pct} %</span>
-            </p>
-            <div class="barra"><div class="barra__preenchimento" style="width:${b.bar_pct}%"></div></div>
-          </div>
-        `).join('');
-
-        document.getElementById('table-by-site').innerHTML = data.by_site.map(s => `
-          <tr>
-            <td>${s.site}</td>
-            <td class="numero quadro__valor">${s.share_pct} %</td>
-            <td class="quadro__barra">
-              <div class="barra"><div class="barra__preenchimento" style="width:${s.bar_pct}%"></div></div>
-            </td>
-            <td class="numero quadro__valor">${s.median_price ? fmtEuro(s.median_price) : '—'}</td>
-            <td class="numero">${s.count}</td>
-          </tr>
-        `).join('');
-
-        document.getElementById('age-brackets-container').innerHTML = data.age_brackets.map(b => `
-          <div>
-            <p class="texto-pequeno">
-              ${b.label}
-              <span class="texto-suave numero"> — ${b.count} imóveis · ${b.pct} %</span>
-            </p>
-            <div class="barra"><div class="barra__preenchimento" style="width:${b.bar_pct}%"></div></div>
-          </div>
-        `).join('');
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
+    /* ========================================================================
+       Deals & Drops
+       ======================================================================== */
     async function fetchDealsAndDrops() {
       try {
         const [dealsRes, dropsRes] = await Promise.all([
-          fetch('/api/analytics/deals'),
+          fetch('/api/analytics/deals?only_live=true'),
           fetch('/api/analytics/price-drops')
         ]);
         const deals = await dealsRes.json();
         const drops = await dropsRes.json();
 
         const dealsList = document.getElementById('deals-list');
-        if (deals.length === 0) {
-          dealsList.innerHTML = `<p class="texto-suave">Sem oportunidades registadas.</p>`;
+        if (!deals.length) {
+          dealsList.innerHTML = `<p class="texto-suave">Sem oportunidades ativas registadas.</p>`;
         } else {
           dealsList.innerHTML = deals.map(d => {
             const safeId = (d.id || '').replace(/'/g, "\\'");
             return `
-              <div class="anuncio">
+              <div class="anuncio anuncio--sem-foto">
                 <div class="anuncio__corpo">
                   <a class="anuncio__titulo" onclick="openPropertyDetail('${safeId}')">${d.title}</a>
-                  <p class="anuncio__meta">${d.typology} · ${d.parish} · ${d.site}</p>
+                  <p class="anuncio__meta">${d.typology} · ${d.parish} · ${d.site} · ${d.age_label}</p>
                 </div>
                 <div class="anuncio__preco">
                   ${d.price}
-                  <p class="texto-suave texto-pequeno"><span class="etiqueta etiqueta--sucesso">Score ${d.score}</span></p>
+                  <div style="margin-top:4px;"><span class="etiqueta etiqueta--sucesso">Score ${d.score}</span></div>
                 </div>
               </div>
             `;
@@ -1154,30 +1739,34 @@
         }
 
         const dropsList = document.getElementById('drops-list');
-        if (drops.length === 0) {
+        if (!drops.length) {
           dropsList.innerHTML = `<p class="texto-suave">Sem descidas de preço registadas.</p>`;
         } else {
           dropsList.innerHTML = drops.map(dr => {
             const safeId = (dr.property_id || '').replace(/'/g, "\\'");
             return `
-              <div class="anuncio">
+              <div class="anuncio anuncio--sem-foto">
                 <div class="anuncio__corpo">
                   <a class="anuncio__titulo" onclick="openPropertyDetail('${safeId}')">${dr.title}</a>
-                  <p class="anuncio__meta">${dr.parish || 'Barcelos'} · ${dr.site} · Antes: <del>${dr.old_price}</del></p>
+                  <p class="anuncio__meta">${dr.parish} · ${dr.site} · Antes: <del>${dr.old_price}</del> · ${dr.detected_label}</p>
                 </div>
                 <div class="anuncio__preco">
                   ${dr.new_price}
-                  <p class="texto-suave texto-pequeno"><span class="etiqueta etiqueta--sucesso">&darr; ${dr.change_pct} % (${dr.change_amount.toLocaleString('pt-PT')} €)</span></p>
+                  <div style="margin-top:4px;">
+                    <span class="etiqueta etiqueta--sucesso">&darr; ${dr.change_pct}% (${dr.change_amount.toLocaleString('pt-PT')} €)</span>
+                    ${dr.is_live ? '<span class="etiqueta etiqueta--ciano">Ativo</span>' : ''}
+                  </div>
                 </div>
               </div>
             `;
           }).join('');
         }
-      } catch (e) {
-        console.error(e);
-      }
+      } catch (e) { console.error(e); }
     }
 
+    /* ========================================================================
+       Admin & Live Logs
+       ======================================================================== */
     async function fetchHealth() {
       if (!isAuthenticated) return;
       try {
@@ -1196,19 +1785,17 @@
             ? `<span class="etiqueta etiqueta--sucesso">OK</span>`
             : (log.status === 'empty'
               ? `<span class="etiqueta etiqueta--neutro">Vazio</span>`
-              : `<span class="etiqueta etiqueta--perigo">Erro</span>`);
+              : `<span class="etiqueta etiqueta--perigo">${log.status === 'blocked' ? 'Bloqueado' : 'Erro'}</span>`);
           return `
             <tr>
               <td>${log.site}</td>
               <td>${badge}</td>
               <td class="numero">${log.found}</td>
-              <td class="numero">${log.duration} s</td>
+              <td class="numero">${log.duration}s</td>
             </tr>
           `;
         }).join('');
-      } catch (e) {
-        console.error(e);
-      }
+      } catch (e) { console.error(e); }
     }
 
     async function triggerManualScan() {
@@ -1229,16 +1816,17 @@
       try {
         const res = await fetch('/api/admin/backfill', { method: 'POST' });
         const data = await res.json();
-        showToast(data.message || 'Actualização iniciada.');
+        showToast(data.message || 'Recálculo iniciado.');
       } catch (e) {
-        showToast('Erro ao iniciar actualização.');
+        showToast('Erro ao iniciar recálculo.');
       }
     }
 
     function setupWebSocket() {
-      if (!isAuthenticated) return;
+      if (!isAuthenticated || wsConnection) return;
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const socket = new WebSocket(`${protocol}//${window.location.host}/ws/logs`);
+      wsConnection = socket;
       const terminal = document.getElementById('log-terminal');
 
       socket.onmessage = (event) => {
@@ -1251,12 +1839,14 @@
         terminal.scrollTop = terminal.scrollHeight;
         if (terminal.children.length > 200) terminal.removeChild(terminal.firstChild);
       };
+      socket.onclose = () => { wsConnection = null; };
     }
 
+    // Boot
     initTheme();
     checkAuthStatus();
     loadFilterOptions();
-    loadProperties(true);
+    fetchAnalytics();
   </script>
 </body>
 </html>
